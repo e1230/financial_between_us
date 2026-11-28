@@ -12,10 +12,18 @@ import '../widgets/event_cover.dart';
 /// (Satoshi 22/28), "22 nov · Low IQ Group" and the description (2 lines
 /// with "Ver más").
 class EventHeader extends StatefulWidget {
-  const EventHeader({super.key, required this.event, required this.groupName});
+  const EventHeader({
+    super.key,
+    required this.event,
+    required this.groupName,
+    this.onCoverTap,
+  });
 
   final GroupEvent event;
   final String groupName;
+
+  /// Opens the photos (only when there are some).
+  final VoidCallback? onCoverTap;
 
   @override
   State<EventHeader> createState() => _EventHeaderState();
@@ -40,11 +48,20 @@ class _EventHeaderState extends State<EventHeader> {
       children: [
         Row(
           children: [
-            EventCover(
-              event: event,
-              size: EventsMetrics.detailCover,
-              iconSize: EventsMetrics.detailCoverIcon,
-              heroTag: eventCoverTag(event.id),
+            Semantics(
+              button: widget.onCoverTap != null,
+              label: widget.onCoverTap == null
+                  ? null
+                  : EventsStrings.photosTitle,
+              child: GestureDetector(
+                onTap: widget.onCoverTap,
+                child: EventCover(
+                  event: event,
+                  size: EventsMetrics.detailCover,
+                  iconSize: EventsMetrics.detailCoverIcon,
+                  heroTag: eventCoverTag(event.id),
+                ),
+              ),
             ),
             const SizedBox(width: EventsMetrics.detailHeaderGap),
             Expanded(

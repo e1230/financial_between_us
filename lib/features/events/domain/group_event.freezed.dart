@@ -561,11 +561,296 @@ as String?,
 }
 
 /// @nodoc
+mixin _$PriceMark {
+
+ String get uid; double get left; double get top; double get width; double get height;/// Whole pesos (COP), always positive.
+ int get amount; PriceSource get source;
+/// Create a copy of PriceMark
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PriceMarkCopyWith<PriceMark> get copyWith => _$PriceMarkCopyWithImpl<PriceMark>(this as PriceMark, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PriceMark;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PriceMark&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.left, _this.left) || other.left == _this.left)&&(identical(other.top, _this.top) || other.top == _this.top)&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.source, _this.source) || other.source == _this.source));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as PriceMark;
+  return Object.hash(runtimeType,_this.uid,_this.left,_this.top,_this.width,_this.height,_this.amount,_this.source);
+}
+
+@override
+String toString() {
+  final _this = this as PriceMark;
+  return 'PriceMark(uid: ${_this.uid}, left: ${_this.left}, top: ${_this.top}, width: ${_this.width}, height: ${_this.height}, amount: ${_this.amount}, source: ${_this.source})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PriceMarkCopyWith<$Res>  {
+  factory $PriceMarkCopyWith(PriceMark value, $Res Function(PriceMark) _then) = _$PriceMarkCopyWithImpl;
+@useResult
+$Res call({
+ String uid, double left, double top, double width, double height, int amount, PriceSource source
+});
+
+
+
+
+}
+/// @nodoc
+class _$PriceMarkCopyWithImpl<$Res>
+    implements $PriceMarkCopyWith<$Res> {
+  _$PriceMarkCopyWithImpl(this._self, this._then);
+
+  final PriceMark _self;
+  final $Res Function(PriceMark) _then;
+
+/// Create a copy of PriceMark
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? left = null,Object? top = null,Object? width = null,Object? height = null,Object? amount = null,Object? source = null,}) {
+  return _then(PriceMark(
+uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
+as String,left: null == left ? _self.left : left // ignore: cast_nullable_to_non_nullable
+as double,top: null == top ? _self.top : top // ignore: cast_nullable_to_non_nullable
+as double,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as double,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
+as double,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as int,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as PriceSource,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PriceMark].
+extension PriceMarkPatterns on PriceMark {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PriceMark value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PriceMark() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PriceMark value)  $default,){
+final _that = this;
+switch (_that) {
+case _PriceMark():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PriceMark value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PriceMark() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  double left,  double top,  double width,  double height,  int amount,  PriceSource source)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PriceMark() when $default != null:
+return $default(_that.uid,_that.left,_that.top,_that.width,_that.height,_that.amount,_that.source);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  double left,  double top,  double width,  double height,  int amount,  PriceSource source)  $default,) {final _that = this;
+switch (_that) {
+case _PriceMark():
+return $default(_that.uid,_that.left,_that.top,_that.width,_that.height,_that.amount,_that.source);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  double left,  double top,  double width,  double height,  int amount,  PriceSource source)?  $default,) {final _that = this;
+switch (_that) {
+case _PriceMark() when $default != null:
+return $default(_that.uid,_that.left,_that.top,_that.width,_that.height,_that.amount,_that.source);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _PriceMark implements PriceMark {
+  const _PriceMark({required this.uid, required this.left, required this.top, required this.width, required this.height, required this.amount, this.source = PriceSource.read});
+  
+
+@override final  String uid;
+@override final  double left;
+@override final  double top;
+@override final  double width;
+@override final  double height;
+/// Whole pesos (COP), always positive.
+@override final  int amount;
+@override@JsonKey() final  PriceSource source;
+
+/// Create a copy of PriceMark
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PriceMarkCopyWith<_PriceMark> get copyWith => __$PriceMarkCopyWithImpl<_PriceMark>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PriceMark&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.left, left) || other.left == left)&&(identical(other.top, top) || other.top == top)&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.source, source) || other.source == source));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,uid,left,top,width,height,amount,source);
+}
+
+@override
+String toString() {
+    return 'PriceMark(uid: $uid, left: $left, top: $top, width: $width, height: $height, amount: $amount, source: $source)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PriceMarkCopyWith<$Res> implements $PriceMarkCopyWith<$Res> {
+  factory _$PriceMarkCopyWith(_PriceMark value, $Res Function(_PriceMark) _then) = __$PriceMarkCopyWithImpl;
+@override @useResult
+$Res call({
+ String uid, double left, double top, double width, double height, int amount, PriceSource source
+});
+
+
+
+
+}
+/// @nodoc
+class __$PriceMarkCopyWithImpl<$Res>
+    implements _$PriceMarkCopyWith<$Res> {
+  __$PriceMarkCopyWithImpl(this._self, this._then);
+
+  final _PriceMark _self;
+  final $Res Function(_PriceMark) _then;
+
+/// Create a copy of PriceMark
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? left = null,Object? top = null,Object? width = null,Object? height = null,Object? amount = null,Object? source = null,}) {
+  return _then(_PriceMark(
+uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
+as String,left: null == left ? _self.left : left // ignore: cast_nullable_to_non_nullable
+as double,top: null == top ? _self.top : top // ignore: cast_nullable_to_non_nullable
+as double,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as double,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
+as double,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
+as int,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as PriceSource,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$EventPhoto {
 
 /// Cloudinary `secure_url`.
  String get url; int get width; int get height; int get bytes;/// "Factura" for the first one.
- String? get label;
+ String? get label;/// The prices marked on it, per person.
+ List<PriceMark> get marks;
 /// Create a copy of EventPhoto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -577,20 +862,20 @@ $EventPhotoCopyWith<EventPhoto> get copyWith => _$EventPhotoCopyWithImpl<EventPh
 @override
 bool operator ==(Object other) {
   final _this = this as EventPhoto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventPhoto&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.bytes, _this.bytes) || other.bytes == _this.bytes)&&(identical(other.label, _this.label) || other.label == _this.label));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventPhoto&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.bytes, _this.bytes) || other.bytes == _this.bytes)&&(identical(other.label, _this.label) || other.label == _this.label)&&const DeepCollectionEquality().equals(other.marks, _this.marks));
 }
 
 
 @override
 int get hashCode {
   final _this = this as EventPhoto;
-  return Object.hash(runtimeType,_this.url,_this.width,_this.height,_this.bytes,_this.label);
+  return Object.hash(runtimeType,_this.url,_this.width,_this.height,_this.bytes,_this.label,const DeepCollectionEquality().hash(_this.marks));
 }
 
 @override
 String toString() {
   final _this = this as EventPhoto;
-  return 'EventPhoto(url: ${_this.url}, width: ${_this.width}, height: ${_this.height}, bytes: ${_this.bytes}, label: ${_this.label})';
+  return 'EventPhoto(url: ${_this.url}, width: ${_this.width}, height: ${_this.height}, bytes: ${_this.bytes}, label: ${_this.label}, marks: ${_this.marks})';
 }
 
 
@@ -601,7 +886,7 @@ abstract mixin class $EventPhotoCopyWith<$Res>  {
   factory $EventPhotoCopyWith(EventPhoto value, $Res Function(EventPhoto) _then) = _$EventPhotoCopyWithImpl;
 @useResult
 $Res call({
- String url, int width, int height, int bytes, String? label
+ String url, int width, int height, int bytes, String? label, List<PriceMark> marks
 });
 
 
@@ -618,14 +903,15 @@ class _$EventPhotoCopyWithImpl<$Res>
 
 /// Create a copy of EventPhoto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? url = null,Object? width = null,Object? height = null,Object? bytes = null,Object? label = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? url = null,Object? width = null,Object? height = null,Object? bytes = null,Object? label = freezed,Object? marks = null,}) {
   return _then(EventPhoto(
 url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
 as int,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
 as int,bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
 as int,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,marks: null == marks ? _self.marks : marks // ignore: cast_nullable_to_non_nullable
+as List<PriceMark>,
   ));
 }
 
@@ -710,10 +996,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String url,  int width,  int height,  int bytes,  String? label)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String url,  int width,  int height,  int bytes,  String? label,  List<PriceMark> marks)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EventPhoto() when $default != null:
-return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label);case _:
+return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label,_that.marks);case _:
   return orElse();
 
 }
@@ -731,10 +1017,10 @@ return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String url,  int width,  int height,  int bytes,  String? label)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String url,  int width,  int height,  int bytes,  String? label,  List<PriceMark> marks)  $default,) {final _that = this;
 switch (_that) {
 case _EventPhoto():
-return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label);case _:
+return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label,_that.marks);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -751,10 +1037,10 @@ return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label);case
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String url,  int width,  int height,  int bytes,  String? label)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String url,  int width,  int height,  int bytes,  String? label,  List<PriceMark> marks)?  $default,) {final _that = this;
 switch (_that) {
 case _EventPhoto() when $default != null:
-return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label);case _:
+return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label,_that.marks);case _:
   return null;
 
 }
@@ -766,7 +1052,7 @@ return $default(_that.url,_that.width,_that.height,_that.bytes,_that.label);case
 
 
 class _EventPhoto implements EventPhoto {
-  const _EventPhoto({required this.url, this.width = 0, this.height = 0, this.bytes = 0, this.label});
+  const _EventPhoto({required this.url, this.width = 0, this.height = 0, this.bytes = 0, this.label,  List<PriceMark> marks = const <PriceMark>[]}): _marks = marks;
   
 
 /// Cloudinary `secure_url`.
@@ -776,6 +1062,15 @@ class _EventPhoto implements EventPhoto {
 @override@JsonKey() final  int bytes;
 /// "Factura" for the first one.
 @override final  String? label;
+/// The prices marked on it, per person.
+ final  List<PriceMark> _marks;
+/// The prices marked on it, per person.
+@override@JsonKey() List<PriceMark> get marks {
+  if (_marks is EqualUnmodifiableListView) return _marks;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_marks);
+}
+
 
 /// Create a copy of EventPhoto
 /// with the given fields replaced by the non-null parameter values.
@@ -787,18 +1082,18 @@ _$EventPhotoCopyWith<_EventPhoto> get copyWith => __$EventPhotoCopyWithImpl<_Eve
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventPhoto&&(identical(other.url, url) || other.url == url)&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.bytes, bytes) || other.bytes == bytes)&&(identical(other.label, label) || other.label == label));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventPhoto&&(identical(other.url, url) || other.url == url)&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.bytes, bytes) || other.bytes == bytes)&&(identical(other.label, label) || other.label == label)&&const DeepCollectionEquality().equals(other.marks, _marks));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,url,width,height,bytes,label);
+    return Object.hash(runtimeType,url,width,height,bytes,label,const DeepCollectionEquality().hash(_marks));
 }
 
 @override
 String toString() {
-    return 'EventPhoto(url: $url, width: $width, height: $height, bytes: $bytes, label: $label)';
+    return 'EventPhoto(url: $url, width: $width, height: $height, bytes: $bytes, label: $label, marks: $marks)';
 }
 
 
@@ -809,7 +1104,7 @@ abstract mixin class _$EventPhotoCopyWith<$Res> implements $EventPhotoCopyWith<$
   factory _$EventPhotoCopyWith(_EventPhoto value, $Res Function(_EventPhoto) _then) = __$EventPhotoCopyWithImpl;
 @override @useResult
 $Res call({
- String url, int width, int height, int bytes, String? label
+ String url, int width, int height, int bytes, String? label, List<PriceMark> marks
 });
 
 
@@ -826,14 +1121,15 @@ class __$EventPhotoCopyWithImpl<$Res>
 
 /// Create a copy of EventPhoto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? url = null,Object? width = null,Object? height = null,Object? bytes = null,Object? label = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? url = null,Object? width = null,Object? height = null,Object? bytes = null,Object? label = freezed,Object? marks = null,}) {
   return _then(_EventPhoto(
 url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
 as int,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
 as int,bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
 as int,label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,marks: null == marks ? _self._marks : marks // ignore: cast_nullable_to_non_nullable
+as List<PriceMark>,
   ));
 }
 

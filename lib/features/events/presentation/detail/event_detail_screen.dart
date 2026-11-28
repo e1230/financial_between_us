@@ -75,6 +75,15 @@ class EventDetailScreen extends ConsumerWidget {
         _ => null,
       };
       final isAuthor = progress.event.createdBy == me;
+      if (progress.event.photos.isNotEmpty) {
+        menu.add(
+          PopupMenuItem(
+            value: () =>
+                context.push(AppRoutes.eventPhotosFor(groupId, eventId)),
+            child: const Text(EventsStrings.photos),
+          ),
+        );
+      }
       if (isAuthor) {
         menu.add(
           PopupMenuItem(
@@ -246,7 +255,15 @@ class _Content extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: tokens.space1),
-          child: EventHeader(event: event, groupName: groupName),
+          child: EventHeader(
+            event: event,
+            groupName: groupName,
+            onCoverTap: event.photos.isEmpty
+                ? null
+                : () => context.push(
+                    AppRoutes.eventPhotosFor(event.groupId, event.id),
+                  ),
+          ),
         ),
         SizedBox(height: tokens.space3),
         entry(EventSummaryCard(progress: progress, me: me)),

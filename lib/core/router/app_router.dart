@@ -20,6 +20,7 @@ import '../../features/events/presentation/detail/event_detail_screen.dart';
 import '../../features/events/presentation/events_metrics.dart';
 import '../../features/events/presentation/events_screen.dart';
 import '../../features/events/presentation/form/event_form_screen.dart';
+import '../../features/events/presentation/photos/event_photos_viewer.dart';
 import '../../features/groups/presentation/group_detail_screen.dart';
 import '../../features/groups/presentation/groups_screen.dart';
 import '../../features/home/presentation/home_metrics.dart';
@@ -72,6 +73,8 @@ abstract final class AppRoutes {
   /// Detail of an event; `?group=` is its group id.
   static const String eventDetail = '/events/:eventId';
   static const String editEvent = '/events/:eventId/edit';
+  static const String eventPhotos = '/events/:eventId/photos';
+  static const String indexQuery = 'index';
 
   // Auth (nested so the back stack follows the auth flow).
   static const String welcome = '/auth';
@@ -114,6 +117,16 @@ abstract final class AppRoutes {
   static String editEventFor(String groupId, String eventId) => Uri(
     path: '$events/$eventId/edit',
     queryParameters: {groupQuery: groupId},
+  ).toString();
+
+  /// The photos of the event [eventId] of [groupId], from [index].
+  static String eventPhotosFor(
+    String groupId,
+    String eventId, {
+    int index = 0,
+  }) => Uri(
+    path: '$events/$eventId/photos',
+    queryParameters: {groupQuery: groupId, indexQuery: '$index'},
   ).toString();
 
   /// Detail of the group [groupId].
@@ -286,6 +299,38 @@ StatefulShellRoute homeShellRoute() {
                 parentNavigatorKey: rootNavigatorKey,
                 pageBuilder: (context, state) => _eventPage(context, state),
                 routes: [
+                  GoRoute(
+                    path: _child(
+                      AppRoutes.eventPhotos,
+                      of: AppRoutes.eventDetail,
+                    ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final duration = MediaQuery.disableAnimationsOf(context)
+                          ? EventsMetrics.reducedFade
+                          : EventsMetrics.heroFlight;
+                      return CustomTransitionPage<void>(
+                        key: state.pageKey,
+                        transitionDuration: duration,
+                        reverseTransitionDuration: duration,
+                        child: EventPhotosViewer(
+                          groupId:
+                              state.uri.queryParameters[AppRoutes.groupQuery] ??
+                              '',
+                          eventId: state.pathParameters['eventId']!,
+                          initialIndex:
+                              int.tryParse(
+                                state.uri.queryParameters[AppRoutes
+                                        .indexQuery] ??
+                                    '',
+                              ) ??
+                              0,
+                        ),
+                        transitionsBuilder: (context, animation, _, child) =>
+                            FadeTransition(opacity: animation, child: child),
+                      );
+                    },
+                  ),
                   GoRoute(
                     path: _child(
                       AppRoutes.editEvent,

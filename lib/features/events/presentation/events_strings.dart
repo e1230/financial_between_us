@@ -114,6 +114,8 @@ abstract final class EventsStrings {
   static String sharesMissing(int amount) =>
       'Faltan ${_m(amount)} por repartir';
   static String sharesSurplus(int amount) => 'Sobran ${_m(amount)}';
+  static String marksExceedTotal(int amount) =>
+      'Lo marcado en las fotos supera el total por ${_m(amount)}.';
   static const String tooFewParticipants =
       'Marca al menos a otra persona además de quien pagó.';
   static const String payersMismatch =
@@ -224,4 +226,79 @@ abstract final class EventsStrings {
   static String eventScope(String name, String group) => '«$name» ($group)';
   static String owesYouAmount(int amount) => 'te debe ${_m(amount)}';
   static const String coverLabel = 'Foto del evento';
+
+  // Photos
+  static const String takePhoto = 'Tomar foto de la factura';
+  static const String choosePhoto = 'Elegir foto de la galería';
+  static const String totalFromMarks =
+      'Es la suma de los precios marcados en las fotos. Cámbialo si hubo '
+      'propina u otros cargos.';
+  static String photosButton(int count) =>
+      'Fotos del evento: $count. Toca para ver o tomar otra';
+  static const String photosTitle = 'Fotos del evento';
+  static String photosSubtitle(int count) =>
+      '${count == 1 ? '1 foto' : '$count fotos'} · la primera se usa de portada';
+  static const String takeAnother = 'Tomar otra';
+  static const String gallery = 'Galería';
+  static const String photosFootnote =
+      'Hasta 4 fotos. Todos los del grupo podrán verlas en el evento.';
+  static const String billLabel = 'Factura';
+  static String pricesCount(int count) =>
+      count == 1 ? '1 precio' : '$count precios';
+  static const String removePhoto = 'Quitar foto';
+  static const String removePhotoTitle = '¿Quitar la foto?';
+  static const String removePhotoText =
+      'También se quitan los precios marcados en ella.';
+  static const String remove = 'Quitar';
+  static const String madeCover = 'Ahora es la portada';
+  static String photoLabel(int index, int prices) =>
+      'Foto ${index + 1}, ${pricesCount(prices)}. Toca para marcar precios; '
+      'mantén presionado para usarla de portada';
+  static String photosNotUploaded(int count) => count == 1
+      ? '1 foto no se pudo subir'
+      : '$count fotos no se pudieron subir';
+  static const String photoError = 'No pudimos abrir la foto.';
+  static const String photosAddMore = 'Agregar foto';
+  static String marksOnPhotos(int count, int amount) =>
+      '${count == 1 ? '1 precio' : '$count precios'} en la foto · ${_m(amount)}';
+  static const String hasMarks =
+      'Tiene precios marcados en la foto. Quítalos ahí para desmarcarlo.';
+  static String markedSummary(int amount) =>
+      'Marcado en fotos ${_m(amount)} · el resto se reparte según lo que '
+      'consumió cada uno';
+
+  // Price editor
+  static const String markPrices = 'Marcar precios';
+  static const String chooseMember = 'Toca a una persona y encierra su precio';
+  static String drawFor(String firstName) =>
+      'Dibuja un recuadro sobre el precio de $firstName';
+  static String markedOf(int marked, int total) => total > 0
+      ? 'Marcado ${_m(marked)} de ${_m(total)}'
+      : 'Marcado ${_m(marked)}';
+  static const String reading = 'Leyendo…';
+  static const String unreadable = 'No se lee';
+  static const String unreadableToast =
+      'No se pudo leer el número. Vuelve a marcarlo o escríbelo.';
+  static const String doubtfulHint = 'Revisa este precio';
+  static const String pendingMarks = 'Escribe los precios que no se leen.';
+  static String markLabel(String firstName, int? amount) =>
+      amount == null ? firstName : '$firstName · ${_m(amount)}';
+  static String markSemantics(String name, int? amount) => amount == null
+      ? 'Precio de $name, no se lee'
+      : 'Precio de $name, ${_m(amount)}';
+  static String priceOf(String name) => 'Precio de $name';
+  static const String person = 'PERSONA';
+  static const String deleteMark = 'Eliminar recuadro';
+  static String memberRail(String name, int count, int amount) => count == 0
+      ? '$name. Toca para marcar sus precios'
+      : '$name, ${pricesCount(count)}, ${_m(amount)}. Toca para marcar más';
+  static const String discardMarksTitle = '¿Descartar los recuadros?';
+  static const String discardMarksText =
+      'Los precios que marcaste en esta foto se pierden.';
+  static const String editPhotos = 'Editar fotos y precios';
+  static const String photos = 'Fotos';
+  static String photoPage(int index, int count) =>
+      'Foto ${index + 1} de $count';
+  static String legendRow(String name, int count, int amount) =>
+      '$name · ${pricesCount(count)} · ${_m(amount)}';
 }

@@ -5,17 +5,20 @@ import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
 
-/// Top of the event form: room for the camera on the left (it arrives with
-/// the photos), the name of the event once the form scrolls ([showTitle],
-/// over the background with a bottom border) and × on the right.
+/// Top of the event form: the camera on the left ([leading]), the name of
+/// the event once the form scrolls ([showTitle], over the background with a
+/// bottom border) and × on the right.
 class FormTopBar extends StatelessWidget {
   const FormTopBar({
     super.key,
     required this.title,
     required this.showTitle,
     required this.onClose,
+    this.leading,
   });
 
+  /// The camera button (or the thumbnail of the photos).
+  final Widget? leading;
   final String title;
   final bool showTitle;
   final VoidCallback onClose;
@@ -46,8 +49,14 @@ class FormTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // The camera of the photos goes here (second stage of Eventos).
-          SizedBox(width: tokens.space2 + EventsMetrics.roundButton),
+          SizedBox(width: tokens.space1),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: EventsMetrics.touchTarget,
+              minHeight: EventsMetrics.touchTarget,
+            ),
+            child: leading,
+          ),
           SizedBox(width: tokens.space2),
           Expanded(
             child: AnimatedOpacity(

@@ -30,7 +30,44 @@ abstract class EventParticipant with _$EventParticipant {
   }) = _EventParticipant;
 }
 
-/// A photo of an event (the bill or anything else), stored in Cloudinary.
+/// How the amount of a [PriceMark] was set.
+enum PriceSource {
+  /// Read from the photo (OCR on the device).
+  read('read'),
+
+  /// Typed by hand (the number could not be read, or it was corrected).
+  typed('typed');
+
+  const PriceSource(this.wire);
+
+  final String wire;
+
+  /// The source stored as [value]; anything unknown counts as [typed].
+  static PriceSource fromWire(Object? value) =>
+      values.firstWhere((s) => s.wire == value, orElse: () => typed);
+}
+
+/// A box drawn on a photo around the price of what [uid] consumed.
+///
+/// The box is stored as fractions (0 to 1) of the upright photo, so it
+/// does not depend on the resolution it is shown at.
+@freezed
+abstract class PriceMark with _$PriceMark {
+  const factory PriceMark({
+    required String uid,
+    required double left,
+    required double top,
+    required double width,
+    required double height,
+
+    /// Whole pesos (COP), always positive.
+    required int amount,
+    @Default(PriceSource.read) PriceSource source,
+  }) = _PriceMark;
+}
+
+/// A photo of an event (the bill or anything else), stored in Cloudinary,
+/// with the prices marked on it.
 @freezed
 abstract class EventPhoto with _$EventPhoto {
   const factory EventPhoto({
@@ -42,6 +79,9 @@ abstract class EventPhoto with _$EventPhoto {
 
     /// "Factura" for the first one.
     String? label,
+
+    /// The prices marked on it, per person.
+    @Default(<PriceMark>[]) List<PriceMark> marks,
   }) = _EventPhoto;
 }
 

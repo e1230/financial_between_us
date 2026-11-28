@@ -51,6 +51,14 @@ final class SplitSharesSurplus extends SplitIssue {
   final int amount;
 }
 
+/// The prices marked on the photos add up to more than what is left of
+/// the total ("Lo marcado en las fotos supera el total por $ X").
+final class SplitMarksExceedTotal extends SplitIssue {
+  const SplitMarksExceedTotal(this.amount);
+
+  final int amount;
+}
+
 /// What the payers put does not add up to the total: [difference] is what
 /// they put minus the total (negative when something is missing).
 final class SplitPayersMismatch extends SplitIssue {
@@ -125,10 +133,22 @@ abstract final class EventSplitter {
   // DECISIÓN: with several payers the leftover goes to the first one that
   // takes part (the order of "¿Quién pagó?"); a fixed share never changes,
   // so the leftover skips payers whose share is fixed.
+  ///
+  /// With prices marked on the photos ([consumed], whole pesos per uid), a
+  /// participant without a fixed share pays what they consumed plus part of
+  /// the rest (tip, shared dishes, taxes): in proportion to what they
+  /// consumed when everybody has marks; otherwise the rest is first split in
+  /// equal parts per person, people without marks pay their part and the
+  /// part of the people with marks is split among them in proportion to
+  /// what they consumed.
+  // DECISIÓN: "proporcional a lo marcado" with people who have no boxes
+  // (someone who only shared the bread) needs an equal part for them; the
+  // rest of the leftover follows consumption, like a tip.
   static EventSplit split({
     required int total,
     required List<EventPayer> payers,
     required List<SplitParticipant> participants,
+    Map<String, int> consumed = const {},
   }) {
     final issues = <SplitIssue>[];
     final safeTotal = total < 0 ? 0 : total;
@@ -142,15 +162,25 @@ abstract final class EventSplitter {
       for (final p in participants)
         if (!p.isFixed) p.uid,
     ];
-    final rest = safeTotal - fixedSum;
+    int consumedOf(String uid) {
+      final value = consumed[uid] ?? 0;
+      return value < 0 ? 0 : value;
+    }
+
+    final consumedSum = free.fold(0, (sum, uid) => sum + consumedOf(uid));
+    final rest = safeTotal - fixedSum - consumedSum;
+    final leftoverTo = free.isEmpty
+        ? null
+        : payers.map((p) => p.uid).where(free.contains).followedBy(free).first;
 
     var equal = 0;
-    String? leftoverTo;
-    var leftover = 0;
+    final parts = <String, int>{};
     if (total > 0) {
       if (rest < 0) {
         issues.add(
-          free.isEmpty
+          consumedSum > 0
+              ? SplitMarksExceedTotal(-rest)
+              : free.isEmpty
               ? SplitSharesSurplus(-rest)
               : const SplitFixedExceedTotal(),
         );
@@ -158,22 +188,36 @@ abstract final class EventSplitter {
         if (participants.isNotEmpty && rest > 0) {
           issues.add(SplitSharesMissing(rest));
         }
-      } else {
+      } else if (consumedSum == 0) {
         equal = rest ~/ free.length;
-        leftover = rest - equal * free.length;
-        leftoverTo = payers
-            .map((p) => p.uid)
-            .where(free.contains)
-            .followedBy(free)
-            .first;
+        for (final uid in free) {
+          parts[uid] = equal;
+        }
+        parts[leftoverTo!] = parts[leftoverTo]! + rest - equal * free.length;
+      } else {
+        // Weights over a common denominator (people × consumed): someone
+        // without marks weighs `consumedSum`, someone with marks
+        // `marked × consumed`; they add up to `people × consumedSum`.
+        final marked = free.where((uid) => consumedOf(uid) > 0).length;
+        final weights = [
+          for (final uid in free)
+            consumedOf(uid) == 0 ? consumedSum : marked * consumedOf(uid),
+        ];
+        final split = _largestRemainder(
+          rest,
+          weights,
+          preferred: free.indexOf(leftoverTo!),
+        );
+        for (var i = 0; i < free.length; i++) {
+          parts[free[i]] = consumedOf(free[i]) + split[i];
+        }
       }
     }
     final shares = [
       for (final p in participants)
         EventParticipant(
           uid: p.uid,
-          share:
-              p.fixedShare ?? (p.uid == leftoverTo ? equal + leftover : equal),
+          share: p.fixedShare ?? parts[p.uid] ?? 0,
           fixed: p.isFixed,
           note: p.isFixed ? _clean(p.note) : null,
         ),
@@ -192,6 +236,39 @@ abstract final class EventSplitter {
     if (!someoneOwes) issues.add(const SplitTooFewParticipants());
 
     return EventSplit(participants: shares, issues: issues, equalShare: equal);
+  }
+
+  /// [amount] split by [weights] in whole pesos that add up to [amount]:
+  /// floors first, then one more peso to the largest remainders (ties go to
+  /// [preferred], then to the earlier ones).
+  static List<int> _largestRemainder(
+    int amount,
+    List<int> weights, {
+    int preferred = -1,
+  }) {
+    final total = weights.fold(0, (sum, w) => sum + w);
+    if (total <= 0) return [for (final _ in weights) 0];
+    final floors = <int>[];
+    final remainders = <int>[];
+    for (final w in weights) {
+      floors.add(amount * w ~/ total);
+      remainders.add(amount * w % total);
+    }
+    var missing = amount - floors.fold(0, (sum, v) => sum + v);
+    final order = [for (var i = 0; i < weights.length; i++) i]
+      ..sort((a, b) {
+        final byRemainder = remainders[b].compareTo(remainders[a]);
+        if (byRemainder != 0) return byRemainder;
+        if (a == preferred) return -1;
+        if (b == preferred) return 1;
+        return a.compareTo(b);
+      });
+    for (final i in order) {
+      if (missing <= 0) break;
+      floors[i]++;
+      missing--;
+    }
+    return floors;
   }
 
   /// The debts of an event: each participant `p` with share `s` owes each

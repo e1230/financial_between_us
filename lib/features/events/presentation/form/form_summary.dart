@@ -17,6 +17,9 @@ String? splitIssueMessage(List<SplitIssue> issues) {
       SplitFixedExceedTotal() => EventsStrings.fixedExceedTotal,
       SplitSharesMissing(:final amount) => EventsStrings.sharesMissing(amount),
       SplitSharesSurplus(:final amount) => EventsStrings.sharesSurplus(amount),
+      SplitMarksExceedTotal(:final amount) => EventsStrings.marksExceedTotal(
+        amount,
+      ),
       SplitTooFewParticipants() => EventsStrings.tooFewParticipants,
       SplitPayersMismatch() => EventsStrings.payersMismatch,
       SplitTotalRequired() => null,
@@ -53,7 +56,7 @@ class FormSummary extends ConsumerWidget {
     var problem = false;
     final issue = splitIssueMessage(split.issues);
     if (total <= 0 || draft.checked.isEmpty) {
-      spans = const [TextSpan(text: EventsStrings.summaryEmpty)];
+      spans = [const TextSpan(text: EventsStrings.summaryEmpty)];
     } else if (issue != null) {
       problem = true;
       spans = [TextSpan(text: issue)];
@@ -114,6 +117,13 @@ class FormSummary extends ConsumerWidget {
       }
     }
 
+    final marked = draft.markedTotal;
+    if (marked > 0 && !problem && total > marked) {
+      spans.insertAll(0, [
+        TextSpan(text: EventsStrings.markedSummary(marked)),
+        const TextSpan(text: '\n'),
+      ]);
+    }
     final text = Text.rich(
       TextSpan(children: spans),
       key: ValueKey(spans.map((s) => s.toPlainText()).join()),

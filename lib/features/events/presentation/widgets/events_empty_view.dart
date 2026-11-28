@@ -54,7 +54,13 @@ class EventsEmptyView extends StatelessWidget {
                 children: [
                   const Icon(Icons.calendar_today_outlined),
                   SizedBox(width: tokens.space1),
-                  const Text(EventsStrings.createEvent),
+                  const Flexible(
+                    child: Text(
+                      EventsStrings.createEvent,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
               ),
             ),

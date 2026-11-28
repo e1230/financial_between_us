@@ -1,11 +1,15 @@
 import 'package:financial_between_us/features/balances/domain/ledger_movement.dart';
 import 'package:financial_between_us/features/balances/domain/movement_failure.dart';
 import 'package:financial_between_us/features/events/data/event_mapper.dart';
+import 'package:financial_between_us/features/events/data/event_photo_uploader.dart';
+import 'package:financial_between_us/features/events/data/photo_crop.dart';
+import 'package:financial_between_us/features/events/data/price_reader.dart';
 import 'package:financial_between_us/features/events/data/events_repository.dart';
 import 'package:financial_between_us/features/events/domain/event_edit_plan.dart';
 import 'package:financial_between_us/features/events/domain/event_splitter.dart';
 import 'package:financial_between_us/features/events/domain/group_event.dart';
 import 'package:financial_between_us/features/payment_accounts/domain/payment_account.dart';
+import 'package:flutter/painting.dart';
 
 import 'movements_fakes.dart';
 
@@ -281,4 +285,65 @@ List<LedgerMovement> sampleEventMovements() {
     );
   }
   return movements;
+}
+
+/// Returns the next of [readings] for each box (unreadable when empty).
+class FakePriceReader implements PriceReader {
+  FakePriceReader([Iterable<PriceReading> readings = const []])
+    : readings = [...readings];
+
+  final List<PriceReading> readings;
+
+  /// The crops it was asked to read.
+  final List<String> paths = [];
+
+  @override
+  Future<PriceReading> read(String imagePath) async {
+    paths.add(imagePath);
+    return readings.isEmpty ? PriceReading.unreadable : readings.removeAt(0);
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+/// A 1000 × 1500 photo whose crops are not written anywhere.
+class FakePhotoProcessor implements PhotoProcessor {
+  final List<Rect> crops = [];
+
+  @override
+  Future<Size> sizeOf(ImageProvider image) async => const Size(1000, 1500);
+
+  @override
+  Future<String> crop(ImageProvider image, Rect box) async {
+    crops.add(box);
+    return '/tmp/crop-${crops.length}.png';
+  }
+
+  @override
+  void dispose() {}
+}
+
+/// Records uploads instead of calling Cloudinary.
+class FakeEventPhotoUploader implements EventPhotoUploader {
+  final List<String> uploads = [];
+
+  /// How many of the next attempts fail.
+  int failures = 0;
+
+  @override
+  Future<EventPhoto> upload(String filePath, {required String groupId}) async {
+    uploads.add(filePath);
+    if (failures > 0) {
+      failures--;
+      throw const MovementAttachmentFailure();
+    }
+    return EventPhoto(
+      url:
+          'https://res.cloudinary.com/demo/fbu/events/$groupId/${uploads.length}.jpg',
+      width: 1000,
+      height: 1500,
+      bytes: 240 * 1024,
+    );
+  }
 }

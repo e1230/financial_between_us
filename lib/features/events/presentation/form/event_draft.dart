@@ -1,5 +1,7 @@
 import '../../domain/event_splitter.dart';
 import '../../domain/group_event.dart';
+import '../../domain/photo_draft.dart';
+import '../../domain/photo_marks.dart';
 import '../events_metrics.dart';
 
 /// What the event form holds while it is being filled. Immutable: every
@@ -15,6 +17,7 @@ final class EventDraft {
     this.checked = const [],
     this.fixed = const {},
     this.notes = const {},
+    this.photos = const [],
   });
 
   /// A new event of [me]: they paid everything and only they are checked.
@@ -35,7 +38,11 @@ final class EventDraft {
         if (p.fixed) p.uid: p.share,
     },
     notes: {for (final p in event.participants) p.uid: ?p.note},
+    photos: [for (final p in event.photos) PhotoDraft.of(p)],
   );
+
+  /// At most this many photos per event.
+  static const int maxPhotos = 4;
 
   final String name;
   final String description;
@@ -58,6 +65,23 @@ final class EventDraft {
   /// Notes of the shares set by hand, by uid.
   final Map<String, String> notes;
 
+  /// The photos, the cover first, with the prices marked on them.
+  final List<PhotoDraft> photos;
+
+  /// Whole pesos marked on the photos per person.
+  Map<String, int> get consumed =>
+      consumedByPerson([for (final p in photos) p.asPhoto]);
+
+  /// How many boxes each person has on the photos.
+  Map<String, int> get marksCount =>
+      marksCountByPerson([for (final p in photos) p.asPhoto]);
+
+  /// Whole pesos of every box on the photos.
+  int get markedTotal => consumed.values.fold(0, (sum, v) => sum + v);
+
+  /// [uid] has prices marked on a photo (and cannot be unchecked).
+  bool hasMarks(String uid) => (consumed[uid] ?? 0) > 0;
+
   /// Who paid and how much.
   List<EventPayer> get payers => switch (singlePayer) {
     final uid? => [EventPayer(uid: uid, amount: total ?? 0)],
@@ -79,6 +103,7 @@ final class EventDraft {
       ])
         SplitParticipant(uid: uid, fixedShare: fixed[uid], note: notes[uid]),
     ],
+    consumed: consumed,
   );
 
   /// Error of the name, or `null` when it is fine (or still empty).
@@ -106,6 +131,7 @@ final class EventDraft {
     List<String>? checked,
     Map<String, int>? fixed,
     Map<String, String>? notes,
+    List<PhotoDraft>? photos,
   }) => EventDraft(
     name: name ?? this.name,
     description: description ?? this.description,
@@ -116,7 +142,20 @@ final class EventDraft {
     checked: checked ?? this.checked,
     fixed: fixed ?? this.fixed,
     notes: notes ?? this.notes,
+    photos: photos ?? this.photos,
   );
+
+  /// Sets the photos; everybody with prices marked on them takes part.
+  EventDraft withPhotos(List<PhotoDraft> photos) {
+    final next = copyWith(photos: photos);
+    return next.copyWith(
+      checked: [
+        ...checked,
+        for (final uid in next.consumed.keys)
+          if (!checked.contains(uid)) uid,
+      ],
+    );
+  }
 
   /// Checks or unchecks [uid] (unchecking drops their fixed share).
   EventDraft toggle(String uid) => isChecked(uid)
@@ -148,7 +187,6 @@ final class EventDraft {
     required String groupId,
     required String createdBy,
     required List<String> members,
-    List<EventPhoto> photos = const [],
   }) => GroupEvent(
     id: id,
     groupId: groupId,
@@ -159,7 +197,7 @@ final class EventDraft {
     createdBy: createdBy,
     payers: payers,
     participants: split(members).participants,
-    photos: photos,
+    // The photos are uploaded on save (see `EventActions`).
   );
 }
 

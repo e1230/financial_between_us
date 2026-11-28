@@ -37,6 +37,15 @@ abstract final class EventFields {
   static const String photoBytes = 'bytes';
   static const String photoLabel = 'label';
 
+  /// `[{uid, left, top, width, height, amount, source}]` of a photo: the
+  /// prices marked on it, as fractions of the upright photo.
+  static const String photoMarks = 'marks';
+  static const String markLeft = 'left';
+  static const String markTop = 'top';
+  static const String markWidth = 'width';
+  static const String markHeight = 'height';
+  static const String markSource = 'source';
+
   /// Soft delete: `deleted` (for the list query) and `deletedAt`.
   static const String deleted = 'deleted';
   static const String deletedAt = 'deletedAt';
@@ -102,6 +111,10 @@ abstract final class EventMapper {
               height: _int(item[EventFields.photoHeight]),
               bytes: _int(item[EventFields.photoBytes]),
               label: item[EventFields.photoLabel] as String?,
+              marks: [
+                for (final mark in _maps(item[EventFields.photoMarks]))
+                  ?_mark(mark),
+              ],
             ),
       ],
       deleted: data[EventFields.deleted] == true,
@@ -137,6 +150,18 @@ abstract final class EventMapper {
           EventFields.photoHeight: p.height,
           EventFields.photoBytes: p.bytes,
           EventFields.photoLabel: ?p.label,
+          EventFields.photoMarks: [
+            for (final m in p.marks)
+              {
+                EventFields.uid: m.uid,
+                EventFields.markLeft: m.left,
+                EventFields.markTop: m.top,
+                EventFields.markWidth: m.width,
+                EventFields.markHeight: m.height,
+                EventFields.amount: m.amount,
+                EventFields.markSource: m.source.wire,
+              },
+          ],
         },
     ],
   };
@@ -196,6 +221,43 @@ abstract final class EventMapper {
     AuditLogFields.uid: uid,
     AuditLogFields.timestamp: FieldValue.serverTimestamp(),
   };
+
+  /// A mark, or `null` when it is not a valid one (outside the photo, no
+  /// person, no positive amount).
+  static PriceMark? _mark(Map<Object?, Object?> data) {
+    double? fraction(String key) {
+      final value = data[key];
+      return value is num && value >= 0 && value <= 1 ? value.toDouble() : null;
+    }
+
+    final uid = data[EventFields.uid];
+    final amount = data[EventFields.amount];
+    final left = fraction(EventFields.markLeft);
+    final top = fraction(EventFields.markTop);
+    final width = fraction(EventFields.markWidth);
+    final height = fraction(EventFields.markHeight);
+    if (uid is! String ||
+        uid.isEmpty ||
+        amount is! int ||
+        amount <= 0 ||
+        left == null ||
+        top == null ||
+        width == null ||
+        height == null ||
+        width == 0 ||
+        height == 0) {
+      return null;
+    }
+    return PriceMark(
+      uid: uid,
+      left: left,
+      top: top,
+      width: width,
+      height: height,
+      amount: amount,
+      source: PriceSource.fromWire(data[EventFields.markSource]),
+    );
+  }
 
   static Iterable<Map<Object?, Object?>> _maps(Object? value) =>
       value is List ? value.whereType<Map<Object?, Object?>>() : const [];

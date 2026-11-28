@@ -59,6 +59,54 @@ final class EventsRepositoryProvider
 
 String _$eventsRepositoryHash() => r'567576f6dbe3d4fa69299d65eaa54c3d38024c6a';
 
+@ProviderFor(eventPhotoUploader)
+final eventPhotoUploaderProvider = EventPhotoUploaderProvider._();
+
+final class EventPhotoUploaderProvider
+    extends
+        $FunctionalProvider<
+          EventPhotoUploader,
+          EventPhotoUploader,
+          EventPhotoUploader
+        >
+    with $Provider<EventPhotoUploader> {
+  EventPhotoUploaderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'eventPhotoUploaderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$eventPhotoUploaderHash();
+
+  @$internal
+  @override
+  $ProviderElement<EventPhotoUploader> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  EventPhotoUploader create(Ref ref) {
+    return eventPhotoUploader(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(EventPhotoUploader value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<EventPhotoUploader>(value),
+    );
+  }
+}
+
+String _$eventPhotoUploaderHash() =>
+    r'40fc29dc2756d0f6ad5adab62ed90ff49304e282';
+
 @ProviderFor(eventActions)
 final eventActionsProvider = EventActionsProvider._();
 
@@ -98,7 +146,102 @@ final class EventActionsProvider
   }
 }
 
-String _$eventActionsHash() => r'6077311eb5cd63988ba32aa9952421d29b290a0f';
+String _$eventActionsHash() => r'1af567349788d5a195f2027c9c3af6316513886f';
+
+/// Sizes and crops the photo of the price editor.
+
+@ProviderFor(photoProcessor)
+final photoProcessorProvider = PhotoProcessorProvider._();
+
+/// Sizes and crops the photo of the price editor.
+
+final class PhotoProcessorProvider
+    extends $FunctionalProvider<PhotoProcessor, PhotoProcessor, PhotoProcessor>
+    with $Provider<PhotoProcessor> {
+  /// Sizes and crops the photo of the price editor.
+  PhotoProcessorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'photoProcessorProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$photoProcessorHash();
+
+  @$internal
+  @override
+  $ProviderElement<PhotoProcessor> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PhotoProcessor create(Ref ref) {
+    return photoProcessor(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PhotoProcessor value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PhotoProcessor>(value),
+    );
+  }
+}
+
+String _$photoProcessorHash() => r'a17be4676df5cce8975aaadcae8f6d67a94a341a';
+
+/// Reads the prices marked on a photo; one recognizer while the editor is
+/// open.
+
+@ProviderFor(priceReader)
+final priceReaderProvider = PriceReaderProvider._();
+
+/// Reads the prices marked on a photo; one recognizer while the editor is
+/// open.
+
+final class PriceReaderProvider
+    extends $FunctionalProvider<PriceReader, PriceReader, PriceReader>
+    with $Provider<PriceReader> {
+  /// Reads the prices marked on a photo; one recognizer while the editor is
+  /// open.
+  PriceReaderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'priceReaderProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$priceReaderHash();
+
+  @$internal
+  @override
+  $ProviderElement<PriceReader> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PriceReader create(Ref ref) {
+    return priceReader(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PriceReader value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PriceReader>(value),
+    );
+  }
+}
+
+String _$priceReaderHash() => r'd21a142b9d9be03494f8d5d4dd1d5e35b5ca3807';
 
 /// Live events of [groupId] that are not deleted, newest first; empty when
 /// the user is not in the group.

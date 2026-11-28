@@ -5,6 +5,7 @@ import 'package:financial_between_us/features/auth/data/auth_providers.dart';
 import 'package:financial_between_us/features/auth/data/auth_repository.dart';
 import 'package:financial_between_us/features/balances/data/balances_providers.dart';
 import 'package:financial_between_us/features/events/data/events_providers.dart';
+import 'package:financial_between_us/features/events/data/price_reader.dart';
 import 'package:financial_between_us/features/events/domain/group_event.dart';
 import 'package:financial_between_us/features/groups/data/groups_providers.dart';
 import 'package:financial_between_us/features/groups/data/selected_group_repository.dart';
@@ -74,7 +75,14 @@ class BalancesHarness {
     required this.router,
     required this.copied,
     required this.events,
+    required this.priceReader,
+    required this.photoProcessor,
+    required this.photoUploader,
   });
+
+  final FakePriceReader priceReader;
+  final FakePhotoProcessor photoProcessor;
+  final FakeEventPhotoUploader photoUploader;
 
   final FakeMovementsRepository movements;
   final FakeEventsRepository events;
@@ -92,6 +100,7 @@ Future<BalancesHarness> pumpBalances(
   List<Group>? groups,
   FakeMovementsRepository? movements,
   List<GroupEvent> events = const [],
+  List<PriceReading> readings = const [],
   Size size = const Size(360, 800),
   double textScale = 1,
   bool reduceMotion = false,
@@ -113,6 +122,9 @@ Future<BalancesHarness> pumpBalances(
 
   final repo = movements ?? FakeMovementsRepository(sampleMovements());
   final eventsRepo = FakeEventsRepository(repo, events);
+  final priceReader = FakePriceReader(readings);
+  final photoProcessor = FakePhotoProcessor();
+  final photoUploader = FakeEventPhotoUploader();
   final share = FakeShareService();
   final picker = FakeReceiptPicker();
   final uploader = FakeReceiptUploader();
@@ -174,6 +186,9 @@ Future<BalancesHarness> pumpBalances(
         shareServiceProvider.overrideWithValue(share),
         movementsRepositoryProvider.overrideWithValue(repo),
         eventsRepositoryProvider.overrideWithValue(eventsRepo),
+        priceReaderProvider.overrideWithValue(priceReader),
+        photoProcessorProvider.overrideWithValue(photoProcessor),
+        eventPhotoUploaderProvider.overrideWithValue(photoUploader),
         receiptPickerProvider.overrideWithValue(picker),
         receiptUploaderProvider.overrideWithValue(uploader),
       ],
@@ -203,6 +218,9 @@ Future<BalancesHarness> pumpBalances(
     router: router,
     copied: copied,
     events: eventsRepo,
+    priceReader: priceReader,
+    photoProcessor: photoProcessor,
+    photoUploader: photoUploader,
   );
 }
 

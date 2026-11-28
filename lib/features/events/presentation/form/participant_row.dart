@@ -27,7 +27,13 @@ class ParticipantRow extends ConsumerWidget {
     required this.note,
     required this.onToggle,
     required this.onEditShare,
+    this.marks = 0,
+    this.consumed = 0,
   });
+
+  /// Prices marked for them on the photos, and their sum.
+  final int marks;
+  final int consumed;
 
   final String uid;
   final String me;
@@ -90,7 +96,9 @@ class ParticipantRow extends ConsumerWidget {
             ],
           )
         : Text(
-            isMe
+            marks > 0
+                ? EventsStrings.marksOnPhotos(marks, consumed)
+                : isMe
                 ? EventsStrings.yourShare
                 : nickname.isEmpty
                 ? ''

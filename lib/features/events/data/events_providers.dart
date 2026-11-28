@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/data/cloudinary_providers.dart';
 import '../../../core/data/firestore_providers.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../balances/data/balances_providers.dart';
@@ -11,6 +12,9 @@ import '../../notifications/data/notifying_events_repository.dart';
 import '../domain/event_progress.dart';
 import '../domain/group_event.dart';
 import 'event_actions.dart';
+import 'event_photo_uploader.dart';
+import 'photo_crop.dart';
+import 'price_reader.dart';
 import 'events_repository.dart';
 
 part 'events_providers.g.dart';
@@ -23,8 +27,31 @@ EventsRepository eventsRepository(Ref ref) => NotifyingEventsRepository(
 );
 
 @Riverpod(keepAlive: true)
-EventActions eventActions(Ref ref) =>
-    EventActions(ref.watch(eventsRepositoryProvider));
+EventPhotoUploader eventPhotoUploader(Ref ref) =>
+    CloudinaryEventPhotoUploader(ref.watch(cloudinaryImageUploaderProvider));
+
+@Riverpod(keepAlive: true)
+EventActions eventActions(Ref ref) => EventActions(
+  ref.watch(eventsRepositoryProvider),
+  ref.watch(eventPhotoUploaderProvider),
+);
+
+/// Sizes and crops the photo of the price editor.
+@riverpod
+PhotoProcessor photoProcessor(Ref ref) {
+  final processor = DevicePhotoProcessor();
+  ref.onDispose(processor.dispose);
+  return processor;
+}
+
+/// Reads the prices marked on a photo; one recognizer while the editor is
+/// open.
+@riverpod
+PriceReader priceReader(Ref ref) {
+  final reader = MlKitPriceReader();
+  ref.onDispose(reader.close);
+  return reader;
+}
 
 /// Not retried on error: Firestore already reconnects by itself, a denied
 /// read does not fix itself, and the screens offer "Reintentar".

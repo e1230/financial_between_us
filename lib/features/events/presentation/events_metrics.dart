@@ -122,6 +122,38 @@ abstract final class EventsMetrics {
   static const double radioDot = 10;
   static const double focusBorder = 1.5;
 
+  // Photos
+  static const double thumbBorder = 1.5;
+  static const double counterMin = 20;
+  static const double counterRing = 2;
+  static const double thumbStartScale = 0.6;
+  static const double counterPop = 1.15;
+  static const double photoTileHeight = 120;
+  static const double photoRemoveButton = 32;
+  static const double photoRemoveOpacity = 0.72;
+  static const double dashedBorder = 1.5;
+  static const double photoLabelPaddingH = 8;
+  static const double photoLabelPaddingV = 2;
+  static const Duration thumbMorph = Duration(milliseconds: 250);
+  static const Duration thumbEntry = Duration(milliseconds: 300);
+  static const Duration counterPopDuration = Duration(milliseconds: 200);
+
+  // Price editor
+  static const double railWidth = 72;
+  static const double railAvatar = 40;
+  static const double railRing = 3;
+  static const double railBadge = 18;
+  static const double railGap = 12;
+  static const double markStroke = 2;
+  static const double markFill = 0.14;
+  static const double markLabelHeight = 20;
+  static const double markLabelPaddingH = 6;
+  static const double markLabelRadius = 6;
+  static const double minMarkSide = 14;
+  static const double editorMaxScale = 6;
+  static const double hintPaddingV = 8;
+  static const double viewerLegendDot = 10;
+
   // Detail
   static const double backSize = 48;
   static const double backLeft = 4;

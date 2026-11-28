@@ -17,13 +17,19 @@ import '../../../balances/presentation/sheets/movement_failure_message.dart';
 import '../../../balances/presentation/widgets/section_label.dart';
 import '../../../groups/data/groups_providers.dart';
 import '../../data/events_providers.dart';
+import '../../../balances/data/balances_providers.dart';
+import '../../../balances/data/receipt_picker.dart';
 import '../../domain/event_progress.dart';
+import '../../domain/photo_draft.dart';
 import '../../domain/event_splitter.dart';
 import '../../../profile/data/profile_providers.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
 import '../dialogs/confirm_dialog.dart';
+import '../photos/camera_button.dart';
+import '../photos/photos_sheet.dart';
+import '../photos/price_editor_screen.dart';
 import 'event_date_picker.dart';
 import 'event_draft.dart';
 import 'form_bottom_bar.dart';
@@ -62,6 +68,10 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
 
   EventDraft? _draft;
   bool _dirty = false;
+
+  /// The total follows the prices marked on the photos until the user types
+  /// another one (a tip, other charges); clearing it goes back to the sum.
+  bool _totalFromMarks = true;
   bool _busy = false;
   bool _showTitle = false;
   String? _error;
@@ -110,6 +120,9 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       _name.text = draft.name;
       _description.text = draft.description;
       _total.text = PesosInputFormatter.format(draft.total);
+      _totalFromMarks =
+          draft.total == null ||
+          (draft.markedTotal > 0 && draft.total == draft.markedTotal);
       return _draft = draft;
     }
     if (me.isEmpty) return null;
@@ -121,6 +134,90 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     if (!_dirty || await showDiscardEventDialog(context)) {
       if (mounted) Navigator.of(context).pop();
     }
+  }
+
+  /// Takes or chooses a photo and opens the price editor on it; `null` when
+  /// cancelled. A photo whose editor is closed without "Listo" stays,
+  /// without prices.
+  Future<PhotoDraft?> _newPhoto(
+    ReceiptSource source,
+    List<String> members,
+    String me,
+  ) async {
+    final PickedReceipt? picked;
+    try {
+      picked = await ref.read(receiptPickerProvider).pick(source);
+    } catch (error) {
+      if (mounted) FbuToast.show(context, movementFailureMessage(error));
+      return null;
+    }
+    if (picked == null || !mounted) return null;
+    unawaited(HapticFeedback.lightImpact());
+    final photo = PhotoDraft(
+      localPath: picked.path,
+      width: 0,
+      height: 0,
+      bytes: picked.bytes,
+    );
+    return await _editPhoto(photo, members, me) ?? photo;
+  }
+
+  /// The price editor on [photo]; `null` when left without "Listo".
+  Future<PhotoDraft?> _editPhoto(
+    PhotoDraft photo,
+    List<String> members,
+    String me,
+  ) {
+    final draft = _draft!;
+    final elsewhere = draft.photos
+        .where((p) => !identical(p, photo))
+        .expand((p) => p.marks)
+        .fold(0, (sum, m) => sum + m.amount);
+    return showPriceEditor(
+      context,
+      photo: photo,
+      members: members,
+      me: me,
+      total: _totalFromMarks ? 0 : draft.total ?? 0,
+      markedElsewhere: elsewhere,
+    );
+  }
+
+  /// The camera (or the gallery) at the top left: opens it right away.
+  Future<void> _firstPhoto(
+    ReceiptSource source,
+    List<String> members,
+    String me,
+  ) async {
+    FocusScope.of(context).unfocus();
+    final photo = await _newPhoto(source, members, me);
+    if (photo == null || !mounted) return;
+    _setPhotos([..._draft!.photos, photo]);
+  }
+
+  /// New photos (or new prices on them). While the total follows the
+  /// marks, it becomes their sum.
+  void _setPhotos(List<PhotoDraft> photos) {
+    var next = _draft!.withPhotos(photos);
+    if (_totalFromMarks) {
+      final marked = next.markedTotal;
+      final total = marked > 0 ? marked : null;
+      next = next.copyWith(total: () => total);
+      _total.text = PesosInputFormatter.format(total);
+    }
+    _update(next);
+  }
+
+  /// "Fotos del evento", from the thumbnail.
+  Future<void> _photos(List<String> members, String me) {
+    FocusScope.of(context).unfocus();
+    return showPhotosSheet(
+      context,
+      photos: _draft!.photos,
+      onChanged: _setPhotos,
+      onAdd: (source) => _newPhoto(source, members, me),
+      onEdit: (photo) => _editPhoto(photo, members, me),
+    );
   }
 
   Future<void> _pickDate(EventDraft draft) async {
@@ -188,30 +285,40 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       groupId: groupId,
       createdBy: original?.createdBy ?? me,
       members: members,
-      photos: original?.photos ?? const [],
     );
     try {
       if (editing != null) {
-        await actions.update(progress: editing, event: event, me: me);
+        final failed = await actions.update(
+          progress: editing,
+          event: event,
+          me: me,
+          photos: draft.photos,
+        );
         if (!mounted) return;
         unawaited(HapticFeedback.lightImpact());
         FbuToast.show(
           context,
-          EventsStrings.changesSaved,
+          failed > 0
+              ? EventsStrings.photosNotUploaded(failed)
+              : EventsStrings.changesSaved,
           position: FbuToastPosition.aboveActions,
         );
         Navigator.of(context).pop();
         return;
       }
-      final id = await actions.create(event);
+      final saved = await actions.create(event, photos: draft.photos);
       if (!mounted) return;
       unawaited(HapticFeedback.lightImpact());
       FbuToast.show(
         context,
-        EventsStrings.created(event.memberUids.where((u) => u != me).length),
+        saved.failedPhotos > 0
+            ? EventsStrings.photosNotUploaded(saved.failedPhotos)
+            : EventsStrings.created(
+                event.memberUids.where((u) => u != me).length,
+              ),
         position: FbuToastPosition.aboveActions,
       );
-      context.pushReplacement(AppRoutes.eventDetailFor(groupId, id));
+      context.pushReplacement(AppRoutes.eventDetailFor(groupId, saved.id));
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -244,12 +351,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       content = const Center(child: CircularProgressIndicator());
       bar = null;
     } else {
-      // People who left the group keep their place in an edited event.
-      final members = [
-        ...groupMembers,
-        for (final uid in editing?.event.memberUids ?? const <String>[])
-          if (!groupMembers.contains(uid)) uid,
-      ];
+      final members = _membersOf(groupMembers, editing);
       final split = draft.split(members);
       final valid = draft.isValid(members) && !_busy;
       final nameIssue = _name.text.isEmpty ? null : draft.nameIssue;
@@ -319,6 +421,31 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                           : _name.text.trim(),
                       showTitle: _showTitle,
                       onClose: _close,
+                      leading: draft == null || groupMembers == null
+                          ? null
+                          : CameraButton(
+                              photos: draft.photos,
+                              onCamera: _busy
+                                  ? null
+                                  : () => _firstPhoto(
+                                      ReceiptSource.camera,
+                                      _membersOf(groupMembers, editing),
+                                      me,
+                                    ),
+                              onGallery: _busy
+                                  ? null
+                                  : () => _firstPhoto(
+                                      ReceiptSource.gallery,
+                                      _membersOf(groupMembers, editing),
+                                      me,
+                                    ),
+                              onPhotos: _busy
+                                  ? null
+                                  : () => _photos(
+                                      _membersOf(groupMembers, editing),
+                                      me,
+                                    ),
+                            ),
                     ),
                   ),
                 ],
@@ -389,9 +516,19 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
           focusNode: _totalFocus,
           date: draft.date,
           enabled: enabled,
-          onTotal: (v) => _update(draft.copyWith(total: () => v)),
+          onTotal: (v) {
+            _totalFromMarks = v == null;
+            _update(draft.copyWith(total: () => v));
+          },
           onPickDate: () => _pickDate(draft),
         ),
+        if (_totalFromMarks && draft.markedTotal > 0) ...[
+          SizedBox(height: tokens.space1),
+          Semantics(
+            liveRegion: true,
+            child: Text(EventsStrings.totalFromMarks, style: styles.summary),
+          ),
+        ],
         SizedBox(height: tokens.space3),
         const SectionLabel(EventsStrings.whoPaidSection),
         PayersRow(
@@ -423,6 +560,16 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       ],
     );
   }
+
+  /// People who left the group keep their place in an edited event.
+  static List<String> _membersOf(
+    List<String> groupMembers,
+    EventProgress? editing,
+  ) => [
+    ...groupMembers,
+    for (final uid in editing?.event.memberUids ?? const <String>[])
+      if (!groupMembers.contains(uid)) uid,
+  ];
 
   String _firstName(String uid) =>
       PersonNames.first(ref.read(userProfileProvider(uid)).value);

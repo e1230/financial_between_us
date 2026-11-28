@@ -26,6 +26,24 @@ Future<bool> showDeleteEventDialog(BuildContext context) => _confirm(
   confirm: EventsStrings.delete,
 );
 
+/// "¿Descartar los recuadros?" when leaving the price editor with changes.
+Future<bool> showDiscardMarksDialog(BuildContext context) => _confirm(
+  context,
+  title: EventsStrings.discardMarksTitle,
+  text: EventsStrings.discardMarksText,
+  cancel: EventsStrings.keepEditing,
+  confirm: EventsStrings.discard,
+);
+
+/// "¿Quitar la foto?" (and its prices).
+Future<bool> showRemovePhotoDialog(BuildContext context) => _confirm(
+  context,
+  title: EventsStrings.removePhotoTitle,
+  text: EventsStrings.removePhotoText,
+  cancel: EventsStrings.cancel,
+  confirm: EventsStrings.remove,
+);
+
 Future<bool> _confirm(
   BuildContext context, {
   required String title,

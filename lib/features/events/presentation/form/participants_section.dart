@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/fbu_toast.dart';
 import '../../../balances/presentation/widgets/section_label.dart';
 import '../../domain/event_splitter.dart';
 import '../events_metrics.dart';
@@ -100,8 +101,17 @@ class ParticipantsSection extends StatelessWidget {
                   share: split.shareOf(members[i]) ?? 0,
                   fixed: draft.fixed.containsKey(members[i]),
                   note: draft.notes[members[i]],
+                  marks: draft.marksCount[members[i]] ?? 0,
+                  consumed: draft.consumed[members[i]] ?? 0,
                   onToggle: enabled
-                      ? () => onChanged(draft.toggle(members[i]))
+                      ? () {
+                          final uid = members[i];
+                          if (draft.isChecked(uid) && draft.hasMarks(uid)) {
+                            FbuToast.show(context, EventsStrings.hasMarks);
+                            return;
+                          }
+                          onChanged(draft.toggle(uid));
+                        }
                       : null,
                   onEditShare: enabled ? () => onEditShare(members[i]) : null,
                 ),
