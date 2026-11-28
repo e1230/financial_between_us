@@ -7,7 +7,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/theme/user_palette.dart';
 import '../../../groups/data/groups_providers.dart';
 import '../../../profile/data/profile_providers.dart';
-import '../../data/home_providers.dart';
+import '../../../../core/startup/app_version.dart';
 import '../home_metrics.dart';
 import '../home_strings.dart';
 import '../home_text_styles.dart';
@@ -20,7 +20,7 @@ import 'sign_out_dialog.dart';
 class AvatarMenuScreen extends ConsumerWidget {
   const AvatarMenuScreen({super.key});
 
-  // DECISIÓN: shown until package_info_plus answers (or if it fails).
+  // DECISIÓN: shown until the version is known (or if it cannot be read).
   static const String fallbackVersion = '1.0';
 
   @override

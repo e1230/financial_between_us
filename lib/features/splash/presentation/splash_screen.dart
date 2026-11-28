@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/startup/app_startup.dart';
+import '../../../core/startup/app_version.dart';
 import '../../../core/startup/initial_destination.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../notifications/presentation/notifications_providers.dart';
@@ -72,6 +73,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     });
 
     final destination = ref.watch(initialDestinationProvider);
+    final version = ref.watch(appVersionProvider).value;
     // The splash is the brand: always the brand green, never the user's
     // color (the app theme switches to it as soon as the profile loads).
     return Theme(
@@ -81,6 +83,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           : FbuSplashAnimation(
               ready: destination.hasValue && !destination.isLoading,
               onFinished: () => _navigate(destination.requireValue),
+              caption: version == null ? null : 'Versión $version',
             ),
     );
   }

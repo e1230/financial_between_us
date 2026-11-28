@@ -1,7 +1,7 @@
 name: financial_between_us
-description: 'A new Flutter project.'
+description: 'Friends financial app.'
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0
@@ -83,19 +83,19 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/branding/launcher/app_icon_1024.png
-  adaptive_icon_background: "#111111"
+  adaptive_icon_background: '#111111'
   adaptive_icon_foreground: assets/branding/launcher/adaptive_foreground_1024.png
 
 # Native splash shown while the Flutter engine boots. It is plain black so the
 # animated splash (features/splash) starts seamlessly on top of it.
 # Run: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#000000"
+  color: '#000000'
   android: true
   ios: false
   web: false
   android_12:
-    color: "#000000"
+    color: '#000000'
     # Android 12+ always shows an icon; this image is fully transparent.
     image: assets/branding/splash/splash_empty.png
-    icon_background_color: "#000000"
+    icon_background_color: '#000000'

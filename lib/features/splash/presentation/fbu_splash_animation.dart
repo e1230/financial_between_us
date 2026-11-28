@@ -16,6 +16,9 @@ import 'splash_timeline.dart';
 /// 3. Outro: the emblem rises, "FBU" slides in from below, holds for 1 s and
 ///    everything fades out. Then [onFinished] is called once.
 ///
+/// [caption] (the app version) sits at the bottom, above the system bar, and
+/// fades in once it is known.
+///
 /// With `MediaQuery.disableAnimations`, it shows the final logo statically and
 /// calls [onFinished] as soon as [ready] is true (after a short hold).
 class FbuSplashAnimation extends StatefulWidget {
@@ -24,6 +27,7 @@ class FbuSplashAnimation extends StatefulWidget {
     required this.ready,
     required this.onFinished,
     this.logoSize = FbuLogoMetrics.designEmblemSize,
+    this.caption,
   });
 
   /// Whether app startup has completed and the splash may finish.
@@ -34,6 +38,9 @@ class FbuSplashAnimation extends StatefulWidget {
 
   /// Emblem size in logical pixels.
   final double logoSize;
+
+  /// Small text at the bottom (the app version), or `null` while unknown.
+  final String? caption;
 
   @override
   State<FbuSplashAnimation> createState() => _FbuSplashAnimationState();
@@ -102,6 +109,7 @@ class _FbuSplashAnimationState extends State<FbuSplashAnimation>
     final size = widget.logoSize;
     final k = FbuLogoMetrics.scaleFor(size);
     final liftMax = FbuLogoMetrics.splashLift * k;
+    final caption = widget.caption;
 
     return Scaffold(
       backgroundColor: tokens.brandBackground,
@@ -149,6 +157,23 @@ class _FbuSplashAnimationState extends State<FbuSplashAnimation>
                             (1 - frame.wordmark),
                       ),
                       child: FbuWordmark(emblemSize: size),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: MediaQuery.paddingOf(context).bottom + tokens.space4,
+                  child: AnimatedOpacity(
+                    opacity: caption == null ? 0 : 1,
+                    duration: _reducedMotion
+                        ? Duration.zero
+                        : tokens.motionMedium,
+                    child: Text(
+                      caption ?? '',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: tokens.textDisabled),
                     ),
                   ),
                 ),
