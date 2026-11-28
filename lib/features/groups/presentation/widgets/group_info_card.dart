@@ -101,7 +101,7 @@ class GroupInfoCard extends ConsumerWidget {
             ),
           ],
           SizedBox(height: tokens.space2),
-          CodeBox(code: group.code),
+          CodeBox(code: group.code, groupName: group.name),
           SizedBox(height: tokens.space2),
           if (isShownInHome)
             Row(

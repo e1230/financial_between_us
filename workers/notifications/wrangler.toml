@@ -8,6 +8,12 @@ workers_dev = true
 
 [vars]
 FIREBASE_PROJECT_ID = "financial-between-us"
+# Invitation links (src/links.ts). Public data: the Android application id
+# and the SHA-256 of the certificate the APK is signed with (comma separated,
+# so a new signing key can be added next to the old one).
+ANDROID_PACKAGE = "com.e1230.fbu.financial_between_us"
+ANDROID_CERT_SHA256 = "D6:88:1B:20:59:0C:E7:BF:78:28:EA:41:E0:79:C8:E3:01:09:EB:25:B3:29:4F:8D:12:38:5E:7D:57:46:F5:5E"
+# Optional: APK_DOWNLOAD_URL = "https://…" shows a download button on /g/{code}.
 
 [observability]
 enabled = true

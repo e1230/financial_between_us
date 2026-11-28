@@ -14,6 +14,8 @@ import '../balances_metrics.dart';
 import '../balances_strings.dart';
 import '../balances_text_styles.dart';
 import 'movement_failure_message.dart';
+import '../../../../core/platform/camera_permission.dart';
+import '../../../home/presentation/dialogs/camera_denied_dialog.dart';
 
 /// Hero tag of the image being attached (not saved yet).
 const String pendingAttachmentTag = 'adjunto-nuevo';
@@ -51,6 +53,8 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
       if (!mounted) return;
       setState(() => _error = null);
       if (picked != null) widget.onChanged(picked);
+    } on CameraPermissionDenied {
+      if (mounted) await showCameraDeniedDialog(context);
     } catch (error) {
       if (mounted) setState(() => _error = movementFailureMessage(error));
     }

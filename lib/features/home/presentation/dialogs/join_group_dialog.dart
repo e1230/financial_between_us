@@ -6,6 +6,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/theme/user_palette.dart';
 import '../../../../core/widgets/fbu_dialog.dart';
 import '../../../../core/widgets/fbu_primary_button.dart';
+import '../../../../core/widgets/fbu_toast.dart';
 import '../../../auth/data/auth_providers.dart';
 import '../../../auth/presentation/widgets/auth_banner.dart';
 import '../../../auth/presentation/widgets/fbu_text_field.dart';
@@ -21,15 +22,23 @@ import 'dialog_parts.dart';
 /// "Unirme a un grupo": the code, then the password if the group has one,
 /// and "Solicitud enviada" if the group requires approval. Joining a group
 /// directly makes it the active one and closes the popup.
-Future<void> showJoinGroupDialog(BuildContext context) => showFbuDialog<void>(
-  context: context,
-  builder: (_) => const JoinGroupDialog(),
-);
+///
+/// With [initialCode] (an invitation link) the code is filled in and looked
+/// up right away; if the user is already an active member, that group is
+/// selected instead.
+Future<void> showJoinGroupDialog(BuildContext context, {String? initialCode}) =>
+    showFbuDialog<void>(
+      context: context,
+      builder: (_) => JoinGroupDialog(initialCode: initialCode),
+    );
 
 enum _Step { code, password, requested }
 
 class JoinGroupDialog extends ConsumerStatefulWidget {
-  const JoinGroupDialog({super.key});
+  const JoinGroupDialog({super.key, this.initialCode});
+
+  /// Code of an invitation link, submitted as soon as the popup opens.
+  final String? initialCode;
 
   @override
   ConsumerState<JoinGroupDialog> createState() => _JoinGroupDialogState();
@@ -50,6 +59,18 @@ class _JoinGroupDialogState extends ConsumerState<JoinGroupDialog> {
   /// Network and unexpected errors, in a banner.
   GroupFailure? _failure;
   GroupCodeLookup? _group;
+
+  @override
+  void initState() {
+    super.initState();
+    final code = widget.initialCode;
+    if (code != null) {
+      _code.text = code;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _submitCode();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -106,6 +127,9 @@ class _JoinGroupDialogState extends ConsumerState<JoinGroupDialog> {
       final repository = ref.read(groupsRepositoryProvider);
       final group = await repository.lookupCode(code);
       if (await repository.isMember(groupId: group.groupId, uid: uid)) {
+        if (code == widget.initialCode && await _openIfActive(group, uid)) {
+          return;
+        }
         throw const AlreadyMember();
       }
       _group = group;
@@ -117,6 +141,21 @@ class _JoinGroupDialogState extends ConsumerState<JoinGroupDialog> {
       }
       await _join(uid, group, null);
     });
+  }
+
+  /// From an invitation to a group the user is already active in: selects
+  /// it and closes. `false` when the membership is still pending.
+  Future<bool> _openIfActive(GroupCodeLookup group, String uid) async {
+    final groups = ref.read(myGroupsProvider).value ?? const [];
+    final active = groups.any(
+      (g) => g.id == group.groupId && g.memberUids.contains(uid),
+    );
+    if (!active) return false;
+    await ref.read(selectedGroupIdProvider.notifier).select(group.groupId);
+    if (!mounted) return true;
+    FbuToast.show(context, HomeStrings.alreadyInGroup(group.groupName));
+    Navigator.of(context).pop();
+    return true;
   }
 
   Future<void> _submitPassword() async {

@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../groups/data/groups_providers.dart';
+import '../../groups/data/invite_links.dart';
 import '../../notifications/presentation/notifications_providers.dart';
+import 'dialogs/join_group_dialog.dart';
 import 'widgets/fbu_bottom_bar.dart';
 
 /// Shell of the signed-in app: the current tab (each keeps its state) over
@@ -28,10 +30,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.initState();
     // The first time someone reaches the Home: may we notify them?
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(notificationPermissionPromptProvider).askOnce().ignore();
-      }
+      if (!mounted) return;
+      ref.read(notificationPermissionPromptProvider).askOnce().ignore();
+      _openPendingInvite();
     });
+  }
+
+  /// Starts joining the group of an invitation link the user opened (before
+  /// signing in, or while the app was closed).
+  void _openPendingInvite() {
+    final code = ref.read(pendingInviteProvider.notifier).take();
+    if (code == null) return;
+    showJoinGroupDialog(context, initialCode: code).ignore();
   }
 
   void _go(ShellTab tab) => navigationShell.goBranch(
@@ -42,6 +52,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // An invitation opened while the app is running.
+    ref.listen(pendingInviteProvider, (_, code) {
+      if (code != null) _openPendingInvite();
+    });
     final hasGroup = ref.watch(activeGroupProvider).value != null;
     final current = ShellTab.values[navigationShell.currentIndex];
     return BackButtonListener(

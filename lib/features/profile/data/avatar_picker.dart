@@ -2,6 +2,8 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/platform/camera_permission.dart';
+
 /// Where the avatar photo comes from.
 enum AvatarSource { gallery, camera }
 
@@ -43,15 +45,17 @@ class DeviceAvatarPicker implements AvatarPicker {
 
   @override
   Future<String?> pick(AvatarSource source, AvatarCropStyle style) async {
-    final photo = await _picker.pickImage(
-      source: switch (source) {
-        AvatarSource.gallery => ImageSource.gallery,
-        AvatarSource.camera => ImageSource.camera,
-      },
-      preferredCameraDevice: CameraDevice.front,
-      maxWidth: _maxSide * 2,
-      maxHeight: _maxSide * 2,
-      imageQuality: _quality,
+    final photo = await guardCameraPermission(
+      () => _picker.pickImage(
+        source: switch (source) {
+          AvatarSource.gallery => ImageSource.gallery,
+          AvatarSource.camera => ImageSource.camera,
+        },
+        preferredCameraDevice: CameraDevice.front,
+        maxWidth: _maxSide * 2,
+        maxHeight: _maxSide * 2,
+        imageQuality: _quality,
+      ),
     );
     if (photo == null) return null;
 

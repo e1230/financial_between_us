@@ -9,9 +9,12 @@ import 'package:financial_between_us/features/balances/data/balances_providers.d
 import 'package:financial_between_us/features/balances/domain/ledger_movement.dart';
 import 'package:financial_between_us/features/balances/presentation/balances_screen.dart';
 import 'package:financial_between_us/features/groups/data/groups_providers.dart';
+import 'package:financial_between_us/features/groups/data/invite_links.dart';
 import 'package:financial_between_us/features/groups/data/selected_group_repository.dart';
 import 'package:financial_between_us/features/groups/domain/group.dart';
 import 'package:financial_between_us/core/startup/app_version.dart';
+import 'package:financial_between_us/core/platform/share_service.dart';
+import 'package:financial_between_us/features/home/presentation/home_shell.dart';
 import 'package:financial_between_us/features/home/data/home_providers.dart';
 import 'package:financial_between_us/features/home/presentation/menu/avatar_menu_screen.dart';
 import 'package:financial_between_us/features/home/presentation/widgets/ring_avatar.dart';
@@ -30,6 +33,7 @@ import '../../support/group_fakes.dart';
 import '../../support/ledger_builders.dart';
 import '../../support/movements_fakes.dart';
 import '../../support/home_fakes.dart';
+import '../../support/payment_accounts_fakes.dart';
 
 const _uid = 'me';
 const _welcome = 'WELCOME';
@@ -121,6 +125,16 @@ Group _group(
   createdAt: DateTime(2026, month),
 );
 
+/// An invitation link opened before the Home was shown.
+class _PresetInvite extends PendingInvite {
+  _PresetInvite(this.code);
+
+  final String? code;
+
+  @override
+  String? build() => code;
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('es_CO'));
 
@@ -129,6 +143,7 @@ void main() {
   late FakeAuthRepository auth;
   late FakeMovementsRepository movements;
   late GoRouter router;
+  late FakeShareService share;
   String? clipboard;
 
   setUp(() {
@@ -136,6 +151,7 @@ void main() {
     groups = FakeGroupsRepository();
     prefs = FakeSharedPreferencesAsync();
     auth = FakeAuthRepository();
+    share = FakeShareService();
     clipboard = null;
   });
 
@@ -144,6 +160,8 @@ void main() {
     Size size = const Size(360, 800),
     double textScale = 1,
     bool disableAnimations = false,
+    String? pendingInvite,
+    Uri? inviteBase,
   }) async {
     tester.view
       ..physicalSize = size
@@ -191,6 +209,11 @@ void main() {
             FakeHomeActivityRepository(clock: () => DateTime(2026, 11, 25, 21)),
           ),
           appVersionProvider.overrideWith((ref) async => '1.0.0'),
+          pendingInviteProvider.overrideWith(
+            () => _PresetInvite(pendingInvite),
+          ),
+          inviteBaseUrlProvider.overrideWithValue(inviteBase),
+          shareServiceProvider.overrideWithValue(share),
           movementsRepositoryProvider.overrideWithValue(movements),
           userProfileRepositoryProvider.overrideWithValue(
             FakeUserProfileRepository(
@@ -292,6 +315,9 @@ void main() {
         findsOneWidget,
       );
 
+      // Without the Worker URL there is no invitation link.
+      expect(find.text('Compartir invitación'), findsNothing);
+
       await tap(tester, find.bySemanticsLabel('Copiar código'));
       expect(clipboard, 'NUE-2345');
       expect(find.text('Copiado'), findsOneWidget);
@@ -305,6 +331,21 @@ void main() {
       expect(find.text('Hola, Juan'), findsOneWidget);
       expect(find.text('Los del parche'), findsOneWidget);
       expect(prefs.values[SelectedGroupRepository.selectedGroupIdKey], 'g1');
+    });
+
+    testWidgets('the new group can be shared as an invitation link', (
+      tester,
+    ) async {
+      await pumpHome(tester, inviteBase: Uri.parse('https://fbu.example.dev'));
+      await tap(tester, find.text('Crear un grupo'));
+      await tester.enterText(fieldInput('Nombre del grupo'), 'Los del parche');
+      await tap(tester, primaryButton('Crear grupo'));
+
+      await tap(tester, find.text('Compartir invitación'));
+      expect(share.shared, [
+        'Únete a «Los del parche» en Financial Between Us: '
+            'https://fbu.example.dev/g/NUE-2345 (código NUE-2345)',
+      ]);
     });
   });
 
@@ -421,6 +462,49 @@ void main() {
       await tester.tap(find.text('Grupo con aprobación'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(prefs.values[SelectedGroupRepository.selectedGroupIdKey], isNull);
+    });
+
+    testWidgets('an invitation opened before the Home joins right away', (
+      tester,
+    ) async {
+      await pumpHome(tester, pendingInvite: 'GAB-3333');
+
+      expect(groups.calls, contains('lookup:GAB-3333'));
+      expect(find.text('Unirme a un grupo'), findsNothing);
+      expect(find.text('Grupo abierto'), findsOneWidget);
+      expect(prefs.values[SelectedGroupRepository.selectedGroupIdKey], 'open');
+    });
+
+    testWidgets('an invitation to a group with password asks for it', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      ProviderScope.containerOf(tester.element(find.byType(HomeShell)))
+          .read(pendingInviteProvider.notifier)
+          .open('GCC-4444');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Contraseña del grupo'), findsOneWidget);
+      await tester.enterText(fieldInput('Contraseña'), 'secreto');
+      await tap(tester, primaryButton('Unirme'));
+      expect(
+        prefs.values[SelectedGroupRepository.selectedGroupIdKey],
+        'locked',
+      );
+    });
+
+    testWidgets('an invitation to a group the user is in selects it', (
+      tester,
+    ) async {
+      groups.groups.add(_group('other', 'Otro grupo', code: 'OTR-6666'));
+      await pumpHome(tester, pendingInvite: 'OTR-6666');
+
+      expect(find.text('Ya estás en este grupo.'), findsNothing);
+      expect(find.text('Unirme a un grupo'), findsNothing);
+      expect(prefs.values[SelectedGroupRepository.selectedGroupIdKey], 'other');
+      expect(find.text('Ya eres parte de Otro grupo.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a group without approval or password is joined directly', (

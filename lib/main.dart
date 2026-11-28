@@ -8,6 +8,7 @@ import 'core/theme/app_theme_provider.dart';
 import 'core/theme/app_tokens.dart';
 import 'features/auth/data/sign_in_tracker.dart';
 import 'features/groups/data/groups_providers.dart';
+import 'features/groups/data/invite_links.dart';
 import 'features/notifications/presentation/background_handlers.dart';
 import 'features/notifications/presentation/notification_listener.dart';
 import 'features/notifications/presentation/notifications_providers.dart';
@@ -47,6 +48,8 @@ class FbuApp extends ConsumerWidget {
     ref.listen(membershipIndexSyncProvider, (_, _) {});
     // This device's push token, and pushes received in foreground.
     ref.listen(pushSyncProvider, (_, _) {});
+    // Group invitation links (opened by the Home, see `HomeShell`).
+    ref.listen(inviteLinksSetupProvider, (_, _) {});
     // MaterialApp creates the MediaQuery, so read the setting from the
     // platform here.
     final reduceMotion = WidgetsBinding

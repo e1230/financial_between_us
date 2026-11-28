@@ -125,6 +125,19 @@ abstract final class HomeStrings {
   static const String copy = 'Copiar';
   static const String copied = 'Copiado';
   static const String copyCode = 'Copiar código';
+  static const String shareInvite = 'Compartir invitación';
+  static String inviteText(String groupName, String link, String code) =>
+      'Únete a «$groupName» en Financial Between Us: $link '
+      '(código $code)';
+  static String alreadyInGroup(String groupName) =>
+      'Ya eres parte de $groupName.';
+  static const String cameraDeniedTitle = 'Permite la cámara';
+  static const String cameraDeniedText =
+      'Para tomar fotos de recibos, eventos o tu avatar, activa el permiso '
+      'de cámara en los ajustes de la app. También puedes elegir una foto '
+      'de la galería.';
+  static const String openSettings = 'Abrir ajustes';
+  static const String notNow = 'Ahora no';
   static const String codeCopied = 'Código copiado al portapapeles.';
   static const String alsoPassword =
       'También necesitarán la contraseña del grupo.';

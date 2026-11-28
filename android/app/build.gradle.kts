@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -34,6 +36,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Host of the group invitation links (see AndroidManifest.xml).
+        manifestPlaceholders["inviteHost"] = inviteHost()
     }
 
     buildTypes {
@@ -43,6 +47,25 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+/**
+ * Host of NOTIFICATIONS_WORKER_URL in the project's .env, which also serves
+ * the invitation links. Read here so the URL never enters the repository.
+ */
+fun inviteHost(): String {
+    val env = rootProject.file("../.env")
+    val url = if (env.exists()) {
+        env.readLines()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("NOTIFICATIONS_WORKER_URL=") }
+            ?.substringAfter("=")
+            ?.trim()
+            ?.trim('"', '\'')
+    } else {
+        null
+    }
+    return url?.let { runCatching { URI(it).host }.getOrNull() } ?: "invites.invalid"
 }
 
 kotlin {

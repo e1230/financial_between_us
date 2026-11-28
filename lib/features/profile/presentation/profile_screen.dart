@@ -23,6 +23,8 @@ import 'profile_strings.dart';
 import 'widgets/change_password_dialog.dart';
 import 'widgets/profile_form.dart';
 import 'widgets/profile_form_skeleton.dart';
+import '../../../core/platform/camera_permission.dart';
+import '../../home/presentation/dialogs/camera_denied_dialog.dart';
 
 /// "Perfil" tab: edit the photo, the visible name and the color; see the
 /// nickname, the email and how the user signs in; change the password.
@@ -132,6 +134,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             _photoRemoved = true;
         }
       });
+    } on CameraPermissionDenied {
+      if (mounted) await showCameraDeniedDialog(context);
     } catch (error, stackTrace) {
       _log('Could not pick the avatar', error, stackTrace);
       if (mounted) _show(ProfileStrings.pickError);

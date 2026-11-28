@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Push notifications (asked at runtime on Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Photos of avatars, receipts and events. Declared, so image_picker
+         asks for it the first time the camera is opened. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:label="Financial Between Us"
         android:name="${applicationName}"
@@ -28,6 +32,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Group invitations (https://<worker>/g/LIQ-7K4P). The host is
+                 the one of NOTIFICATIONS_WORKER_URL in .env (build.gradle.kts),
+                 which serves /.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${inviteHost}" />
+                <data android:pathPrefix="/g/" />
+            </intent-filter>
+            <!-- Links are read by MainActivity (fbu/links) and handled after
+                 the splash, not pushed into the router by Flutter. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         </activity>
         <!-- Buttons of the notifications ("Confirmar" / "Rechazar"),
              flutter_local_notifications. -->

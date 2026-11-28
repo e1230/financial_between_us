@@ -1,5 +1,7 @@
 /**
  * `POST /v1/notify` with `Authorization: Bearer <Firebase ID token>`.
+ * Also serves the group invitation links (`GET /g/{code}` and
+ * `/.well-known/assetlinks.json`, see `links.ts`).
  *
  * The app calls it right after a write to Firestore succeeds. The request
  * only says what happened; the Worker reads the documents to check that
@@ -20,8 +22,9 @@ import { sendData } from './fcm';
 import { Firestore } from './firestore';
 import { str } from './firestore_value';
 import { accessToken, verifyIdToken } from './google';
+import { handleLinks, type LinksEnv } from './links';
 
-export interface Env {
+export interface Env extends LinksEnv {
   FIREBASE_PROJECT_ID: string;
   /** Whole JSON key of the service account (a Wrangler secret). */
   FIREBASE_SERVICE_ACCOUNT: string;
@@ -35,6 +38,9 @@ const json = (status: number, body: Record<string, unknown>) =>
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const links = handleLinks(request, env);
+    if (links !== null) return links;
+
     const url = new URL(request.url);
     if (url.pathname !== '/v1/notify') return json(404, { error: 'not found' });
     if (request.method !== 'POST') return json(405, { error: 'method not allowed' });

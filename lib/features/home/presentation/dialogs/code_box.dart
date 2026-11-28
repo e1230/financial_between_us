@@ -1,25 +1,38 @@
 import 'dart:async';
 
+import 'dart:developer' as developer;
+
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/platform/share_service.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/fbu_secondary_button.dart';
+import '../../../groups/data/invite_links.dart';
+import '../../../groups/domain/invite_link.dart';
 import '../home_metrics.dart';
 import '../home_strings.dart';
 import '../home_text_styles.dart';
 
-/// The join code of a new group with a "Copiar" button. After copying it
-/// turns into "Copiado" (green) for 2 s and a line below confirms it.
-class CodeBox extends StatefulWidget {
-  const CodeBox({super.key, required this.code});
+/// The join code of a group with a "Copiar" button. After copying it turns
+/// into "Copiado" (green) for 2 s and a line below confirms it.
+///
+/// Below, "Compartir invitación" shares a link that opens the app and joins
+/// the group (only when the invitation links are configured).
+class CodeBox extends ConsumerStatefulWidget {
+  const CodeBox({super.key, required this.code, required this.groupName});
 
   final String code;
 
+  /// Name of the group, for the invitation text.
+  final String groupName;
+
   @override
-  State<CodeBox> createState() => _CodeBoxState();
+  ConsumerState<CodeBox> createState() => _CodeBoxState();
 }
 
-class _CodeBoxState extends State<CodeBox> {
+class _CodeBoxState extends ConsumerState<CodeBox> {
   bool _copied = false;
   Timer? _reset;
 
@@ -39,9 +52,28 @@ class _CodeBoxState extends State<CodeBox> {
     });
   }
 
+  Future<void> _share(Uri base) async {
+    final link = InviteLink.build(base, widget.code);
+    try {
+      await ref
+          .read(shareServiceProvider)
+          .shareText(
+            HomeStrings.inviteText(widget.groupName, '$link', widget.code),
+          );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not share the invitation',
+        name: 'fbu.groups',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final inviteBase = ref.watch(inviteBaseUrlProvider);
     final styles = HomeTextStyles.of(context);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -132,6 +164,20 @@ class _CodeBoxState extends State<CodeBox> {
                 )
               : const SizedBox(width: double.infinity),
         ),
+        if (inviteBase != null) ...[
+          SizedBox(height: tokens.space1),
+          FbuSecondaryButton(
+            onPressed: () => _share(inviteBase),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.share_outlined, size: HomeMetrics.copyIconSize),
+                SizedBox(width: tokens.space1),
+                const Flexible(child: Text(HomeStrings.shareInvite)),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

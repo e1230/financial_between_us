@@ -1,5 +1,6 @@
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/platform/camera_permission.dart';
 import '../domain/movement_failure.dart';
 
 /// Where the attached image comes from.
@@ -49,15 +50,17 @@ class DeviceReceiptPicker implements ReceiptPicker {
 
   @override
   Future<PickedReceipt?> pick(ReceiptSource source) async {
-    final file = await _picker.pickImage(
-      source: switch (source) {
-        ReceiptSource.camera => ImageSource.camera,
-        ReceiptSource.gallery => ImageSource.gallery,
-      },
-      maxWidth: ReceiptPicker.maxSide,
-      maxHeight: ReceiptPicker.maxSide,
-      imageQuality: ReceiptPicker.quality,
-      requestFullMetadata: false,
+    final file = await guardCameraPermission(
+      () => _picker.pickImage(
+        source: switch (source) {
+          ReceiptSource.camera => ImageSource.camera,
+          ReceiptSource.gallery => ImageSource.gallery,
+        },
+        maxWidth: ReceiptPicker.maxSide,
+        maxHeight: ReceiptPicker.maxSide,
+        imageQuality: ReceiptPicker.quality,
+        requestFullMetadata: false,
+      ),
     );
     if (file == null) return null;
     final bytes = await file.length();

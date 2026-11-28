@@ -34,6 +34,15 @@ Cloudflare Worker (plan gratuito) que envía las notificaciones push de Financia
 | `member.removed` | el admin que eliminó | la persona eliminada y los demás miembros |
 | `event.created` | el autor del evento | cada pagador y participante que siga en el grupo, con su propia parte (un aviso por persona) |
 
+## Links de invitación
+
+El mismo Worker sirve los links para compartir un grupo (`src/links.ts`). No usan la service account ni leen Firestore.
+
+- `GET /.well-known/assetlinks.json`: le dice a Android que la app `ANDROID_PACKAGE`, firmada con alguno de los certificados de `ANDROID_CERT_SHA256`, abre los links de este dominio (App Links verificados).
+- `GET /g/{código}` (p. ej. `/g/LIQ-7K4P`): con la app instalada, Android abre la app directamente y ella inicia la gestión de ingreso. Si no, se ve una página con el código y un botón "Abrir en Financial Between Us" (un `intent://` explícito). Si se define `APK_DOWNLOAD_URL`, también aparece "Descargar la app".
+
+Las dos variables están en `wrangler.toml` y son datos públicos. **Si cambia la llave con la que se firma el APK**, agrega su SHA-256 a `ANDROID_CERT_SHA256` (separado por comas), vuelve a desplegar y reinstala la app para que Android verifique de nuevo. El SHA-256 se obtiene con `keytool -list -v -keystore <archivo>`.
+
 ## Puesta en marcha
 
 1. **Service account.** En Google Cloud Console → IAM → Cuentas de servicio del proyecto `financial-between-us`, crea una cuenta con los roles *Firebase Cloud Messaging API Admin* y *Cloud Datastore User*, y descarga una clave JSON. Esa clave nunca va al repositorio.
@@ -54,7 +63,7 @@ Si `NOTIFICATIONS_WORKER_URL` no está definida, la app funciona igual pero no e
 ## Desarrollo
 
 ```bash
-npm test            # vitest: reglas de cada evento y codificación de Firestore
+npm test            # vitest: reglas de cada evento, codificación de Firestore y links
 npm run typecheck   # tsc --noEmit
 npm run dev         # wrangler dev (pon el secreto en .dev.vars, ignorado por git)
 ```

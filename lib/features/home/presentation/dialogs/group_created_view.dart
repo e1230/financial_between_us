@@ -40,7 +40,7 @@ class GroupCreatedView extends StatelessWidget {
           subtitle: HomeStrings.createdText(group.name),
         ),
         SizedBox(height: tokens.space3),
-        CodeBox(code: group.code),
+        CodeBox(code: group.code, groupName: group.name),
         if (group.hasPassword) ...[
           SizedBox(height: tokens.space1),
           Text(

@@ -40,6 +40,8 @@ import 'payers_row.dart';
 import 'share_edit_sheet.dart';
 import 'total_date_row.dart';
 import 'who_paid_sheet.dart';
+import '../../../../core/platform/camera_permission.dart';
+import '../../../home/presentation/dialogs/camera_denied_dialog.dart';
 
 /// "Nuevo evento" (or "Editar evento" with [eventId]): full screen over the
 /// shell, without the arc (it is a form). Name, description, total and
@@ -147,6 +149,9 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     final PickedReceipt? picked;
     try {
       picked = await ref.read(receiptPickerProvider).pick(source);
+    } on CameraPermissionDenied {
+      if (mounted) await showCameraDeniedDialog(context);
+      return null;
     } catch (error) {
       if (mounted) FbuToast.show(context, movementFailureMessage(error));
       return null;

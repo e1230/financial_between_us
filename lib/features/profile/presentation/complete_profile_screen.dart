@@ -26,6 +26,8 @@ import 'profile_strings.dart';
 import 'widgets/accent_color_picker.dart';
 import 'widgets/avatar_editor.dart';
 import 'widgets/profile_form_skeleton.dart';
+import '../../../core/platform/camera_permission.dart';
+import '../../home/presentation/dialogs/camera_denied_dialog.dart';
 
 /// Optional profile data after signing up: photo (Cloudinary), name and
 /// color. "Omitir por ahora" keeps the defaults; both mark the profile as
@@ -167,6 +169,8 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
             _photoRemoved = true;
         }
       });
+    } on CameraPermissionDenied {
+      if (mounted) await showCameraDeniedDialog(context);
     } catch (error, stackTrace) {
       _log('Could not pick the avatar', error, stackTrace);
       if (mounted) setState(() => _banner = ProfileStrings.pickError);
