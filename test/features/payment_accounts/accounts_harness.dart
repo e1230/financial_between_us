@@ -6,6 +6,7 @@ import 'package:financial_between_us/features/auth/data/auth_repository.dart';
 import 'package:financial_between_us/features/balances/data/balances_providers.dart';
 import 'package:financial_between_us/features/groups/data/groups_providers.dart';
 import 'package:financial_between_us/features/groups/data/selected_group_repository.dart';
+import 'package:financial_between_us/core/startup/app_version.dart';
 import 'package:financial_between_us/features/home/data/home_providers.dart';
 import 'package:financial_between_us/features/payment_accounts/data/payment_accounts_providers.dart';
 import 'package:financial_between_us/features/payment_accounts/domain/payment_account.dart';

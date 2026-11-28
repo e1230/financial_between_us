@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:financial_between_us/core/branding/fbu_emblem.dart';
+import 'package:financial_between_us/core/startup/app_version.dart';
 import 'package:financial_between_us/core/startup/initial_destination.dart';
 import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/core/theme/app_tokens.dart';
@@ -18,6 +19,7 @@ void main() {
       ProviderScope(
         overrides: [
           initialDestinationProvider.overrideWith((ref) => pending.future),
+          appVersionProvider.overrideWith((ref) async => '1.0.0'),
         ],
         child: MaterialApp(
           // A signed-in user with a coral accent.
@@ -30,5 +32,22 @@ void main() {
 
     final context = tester.element(find.byType(FbuEmblem));
     expect(context.tokens.accent, AppTokens.dark.accent);
+  });
+
+  testWidgets('the splash shows the app version', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          initialDestinationProvider.overrideWith(
+            (ref) => Completer<InitialDestination>().future,
+          ),
+          appVersionProvider.overrideWith((ref) async => '1.0.0'),
+        ],
+        child: const MaterialApp(home: SplashScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Versión 1.0.0'), findsOneWidget);
   });
 }

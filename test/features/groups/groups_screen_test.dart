@@ -11,6 +11,7 @@ import 'package:financial_between_us/features/groups/domain/group_failure.dart';
 import 'package:financial_between_us/features/groups/presentation/group_detail_screen.dart';
 import 'package:financial_between_us/features/groups/presentation/groups_screen.dart';
 import 'package:financial_between_us/features/groups/presentation/widgets/group_card.dart';
+import 'package:financial_between_us/core/startup/app_version.dart';
 import 'package:financial_between_us/features/home/data/home_providers.dart';
 import 'package:financial_between_us/features/profile/data/profile_providers.dart';
 import 'package:financial_between_us/features/profile/domain/user_profile.dart';
