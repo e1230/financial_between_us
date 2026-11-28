@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:financial_between_us/core/router/app_router.dart';
-import 'package:financial_between_us/core/widgets/pending_screen.dart';
 import 'package:financial_between_us/features/home/presentation/home_strings.dart';
 import 'package:financial_between_us/features/payment_accounts/domain/payment_account.dart';
 import 'package:financial_between_us/features/payment_accounts/presentation/form/payment_account_form_screen.dart';
@@ -36,7 +35,6 @@ void main() {
     );
     await tapAndSettle(tester, find.byTooltip(HomeStrings.accounts));
     expect(find.byType(PaymentAccountsScreen), findsOneWidget);
-    expect(find.byType(PendingScreen), findsNothing);
   });
 
   testWidgets('"Cuentas" of the avatar menu opens the accounts', (

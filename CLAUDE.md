@@ -35,7 +35,7 @@ lib/
     groups/      # crear, unirse, grupo activo
     home/        # shell con barra inferior, Home, menú del avatar
     payment_accounts/  # cuentas de pago del usuario (Nequi, Bre-B, …)
-    outings/
+    events/      # Eventos: lista, crear/editar (EventSplitter), detalle; sus deudas van a movements
     balances/    # Saldos: movimientos (deudas y pagos), cálculo por par, detalle por persona
     notifications/  # push: eventos al Worker, tokens FCM, notificaciones locales y sus acciones
 workers/
@@ -64,8 +64,10 @@ groups/{groupId}                 name, code, ownerUid, admins: [uid], requiresAp
                                  leftAt?, removedAt?, removedBy?
   secrets/password               hash (SHA-256 con sal; nunca legible desde la app)
   joinProofs/{uid}               hash que envía quien se une (las reglas lo comparan)
-  outings/{outingId}             fecha, lugar, totalCOP, propinaPct, fotoUrl, createdBy
-    items/{itemId}               descripción, valorCOP, consumidores {uid: partes}
+  events/{eid}                   name (2–40), description (≤ 140), total (int, propina incluida), date, createdBy,
+                                 createdAt, updatedAt, payers [{uid, amount}], participants [{uid, share, fixed, note?}],
+                                 memberUids [uid] (pagadores ∪ participantes), photos [{url, width, height, bytes, label?}] (≤ 4),
+                                 deleted (bool), deletedAt?
   movements/{mid}                type (debt|payment), debtorUid, creditorUid, participants [debtor, creditor],
                                  pairKey (los dos uid ordenados, unidos con _),
                                  amount (int), kind? (event|direct), eventId?, eventName?, concept,
@@ -84,12 +86,19 @@ groups/{groupId}                 name, code, ownerUid, admins: [uid], requiresAp
 - `userGroups/{uid}` se mantiene en el mismo batch de cada cambio de membresía activa (crear, unirse sin aprobación, aprobar, salir, eliminar) y `membershipIndexSyncProvider` repara el índice propio (p. ej., grupos de antes del índice). Cada escritura suma o quita exactamente un grupo.
 - Compartir texto usa el canal propio `fbu/share` (`MainActivity.kt`, `ACTION_SEND`); no hay `share_plus`.
 - `movements` es el libro único de saldos (reemplaza a `payments`/`settlements`). Un pago o una deuda **se aplica al saldo al registrarse**, sin confirmación. Solo el destinatario (la parte que no lo registró) puede **rechazarlo**, una vez y con motivo; solo su autor puede **eliminarlo** (soft delete: `status: deleted` + `deletedAt`); nadie lo edita. Crear, rechazar y eliminar escriben en `groups/{gid}/auditLog`; `seenBy` (punto de "nuevo") no se audita.
-- El módulo Eventos, al dividir una cuenta, escribirá una deuda `kind: event` por participante (con `eventId`/`eventName`); mientras tanto `NoGroupEventsRepository` no ofrece eventos.
+- Eventos (`features/events`): una salida con una cuenta que pagó una persona o varias (`payers`) y se reparte entre `participants`.
+  - **Reparto** (`EventSplitter`, puro y con tests): partes iguales (`floor(resto / n)`) entre quienes no tienen parte fijada a mano; el sobrante del redondeo va al primer pagador que participe sin parte fijada (si no, al primer participante sin parte fijada). Cada participante le debe a cada pagador `parte × lo que puso / total`, redondeado con el método del mayor residuo para que no se pierda ningún peso.
+  - **Crear** escribe en un solo batch el evento y una deuda `kind: event` por par deudor → pagador (con `eventId`/`eventName`, `createdBy` = autor del evento), más sus entradas de `auditLog` (`entity: event` y `movement`). Las deudas se aplican al saldo de una vez; solo su **deudor** puede rechazarlas (aunque las haya escrito otra persona).
+  - **Estado calculado** (`EventProgress`, nunca se guarda): abierto mientras alguna deuda activa del evento tenga algo pendiente según `PairLedger`; cerrado cuando todas quedan pagadas o compensadas (o no hay deudas). Un pago rechazado lo reabre solo. Quien rechazó su parte aparece en pendientes con "Rechazó su parte".
+  - **Editar** (solo el autor; `EventEditPlan`): por cada par sin pagos se eliminan las deudas viejas y se escriben las nuevas; si ya hubo pagos, solo se escribe la diferencia (una deuda extra, o una deuda en sentido contrario que `PairLedger` compensa). **Eliminar** (solo el autor y solo si nadie ha pagado) es soft delete del evento y de sus deudas. Las deudas que alguien enlaza a mano desde "Registrar deuda" cuentan en el evento, pero editar o eliminar no las toca.
+  - La lista escucha `events` (`deleted == false`, por `date`) y calcula el progreso con los movimientos activos que ya lee Saldos; el detalle además escucha las deudas del evento (`eventId ==`) en cualquier estado. Las filas tipo Evento de Saldos abren el detalle del evento.
+  - Fotos: el modelo ya trae `photos`, pero la cámara y la galería llegan en la segunda etapa del módulo (irán a Cloudinary, como los adjuntos de Saldos).
 - Los saldos se calculan en la app (`PairLedger`) a partir de los movimientos activos del grupo: cada pago liquida sus `appliedTo` (del pendiente más antiguo al más reciente), lo que ya no puede aplicar va a los demás pendientes de esa dirección y el sobrante queda como "Saldo a favor". Al final, lo pendiente en una dirección se **compensa** con lo pendiente en la otra (del más antiguo al más reciente, solo dentro del mismo grupo). Así, entre dos personas solo queda pendiente una dirección por grupo: el pendiente que sobrevive muestra "compensada" (`PendingItem.offset`) y los que se cancelan del todo quedan en `offsetIds`. El cruce se calcula; nunca se escribe. `balancesWith`/`netBalance` usan `debtsFromMovements`. Para el saldo la app escucha solo los movimientos **activos** del grupo (`status == active`).
 - Nada más se lee completo: el historial de una persona va por páginas de 20 (`pairHistoryProvider`, infinite scroll; la primera página en vivo y las anteriores con `startAfterDocument`), por `pairKey` en un grupo o con collection group (`participants array-contains` + `pairKey`) en "Todos los grupos"; "Últimos movimientos" lee los 10 más recientes del usuario. Los índices están en `firestore.indexes.json` (se publican con `firebase deploy --only firestore:indexes`).
 - En el Home, "Agregar ingreso", "Agregar pago", "Agregar deuda" (y "Agregar movimiento" del +) piden primero la persona del grupo activo (`showPersonPicker`: ingreso solo ofrece a quien te debe y pago a quien le debes) y luego abren los mismos sheets de Saldos (`startQuickMovement`).
 - Notificaciones: `NotifyingMovementsRepository` y `NotifyingGroupsRepository` (decoradores conectados en `movementsRepositoryProvider` y `groupsRepositoryProvider`) llaman al Worker **después** de cada escritura exitosa, sin esperar la respuesta y sin romper la acción si falla:
   - movimiento creado, rechazado o eliminado;
+  - evento creado (`NotifyingEventsRepository`): cada persona del evento recibe su parte;
   - unirse o pedir unirse;
   - salir;
   - aprobar y eliminar miembros.
@@ -99,18 +108,18 @@ groups/{groupId}                 name, code, ownerUid, admins: [uid], requiresAp
   - **Rechazar** abre `personBalanceFor(..., movementId, reject: true)`, que muestra el detalle con el diálogo de rechazo.
   - Tocar la notificación abre la ruta de `NotificationContent.routeOf`. En frío la abre el splash; con la app viva, `NotificationRouteListener`.
 
-  El token se registra al iniciar sesión (`pushSyncProvider`) y se retira con `deletedAt` al cerrar sesión. El permiso se pide una sola vez al llegar al Home. "Nuevo evento registrado" queda para el módulo Eventos.
+  El token se registra al iniciar sesión (`pushSyncProvider`) y se retira con `deletedAt` al cerrar sesión. El permiso se pide una sola vez al llegar al Home. El aviso de un evento no tiene "Confirmar" ni "Rechazar": abre el detalle del evento.
 - "Últimos movimientos" y la gráfica del Home salen de los movimientos reales. La gráfica la calcula `MovementsHomeActivityRepository` con `activitySeriesOf`:
-  - "Pagado" son los pagos del usuario en cada franja.
+  - "Pagado" son los pagos del usuario en cada franja más lo que puso para pagar la cuenta de cada evento.
   - "Te deben" y "Debes" son los saldos netos por persona al cierre de cada franja.
 
-  Cuando exista Eventos se sumará lo pagado en las cuentas. `FakeHomeActivityRepository` vive solo en `test/support`.
+  `FakeHomeActivityRepository` y `FakeEventsRepository` (con los datos de las capturas) viven solo en `test/support`.
 
 ## Reglas de negocio (no negociables)
 
 - **El dinero se maneja en enteros (pesos COP).** Nunca usar `double` para montos.
 - Los saldos **se calculan**; no se guardan.
-- La propina se reparte de forma proporcional a lo consumido por cada persona.
+- El total de un evento ya incluye la propina; se reparte según las partes (iguales, o ajustadas a mano por persona).
 - **Nada se borra físicamente:** soft delete con `deletedAt`. Todo cambio deja un registro en `auditLog`, que es solo de escritura.
 - El algoritmo de simplificación de deudas (minimizar transferencias) vive en `features/balances/domain` (`simplifyDebts`) y debe tener tests unitarios. La pantalla de Saldos trabaja por pares; la simplificación aún no tiene UI.
 

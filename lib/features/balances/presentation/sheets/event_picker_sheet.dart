@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../data/balances_providers.dart';
-import '../../domain/group_event.dart';
+import '../../../events/domain/group_event.dart';
 import '../balances_format.dart';
 import '../balances_strings.dart';
 import '../balances_text_styles.dart';

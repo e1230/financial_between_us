@@ -32,7 +32,8 @@ final class RegisteredPayment {
 
 /// Opens "Registrar pago" between [me] and [otherUid]. When [theyPayMe],
 /// the other person pays what they owe the user; otherwise the user pays
-/// them. [pendings] are the items the payer owes, oldest first.
+/// them. [pendings] are the items the payer owes, oldest first; with
+/// [initialSelectedIds] only those start included (the debts of an event).
 Future<RegisteredPayment?> showRegisterPaymentSheet(
   BuildContext context, {
   required String me,
@@ -40,6 +41,7 @@ Future<RegisteredPayment?> showRegisterPaymentSheet(
   required String otherFirstName,
   required bool theyPayMe,
   required List<PendingItem> pendings,
+  Set<String>? initialSelectedIds,
 }) => showBalancesSheet<RegisteredPayment>(
   context: context,
   builder: (_) => RegisterPaymentSheet(
@@ -48,6 +50,7 @@ Future<RegisteredPayment?> showRegisterPaymentSheet(
     otherFirstName: otherFirstName,
     theyPayMe: theyPayMe,
     pendings: pendings,
+    initialSelectedIds: initialSelectedIds,
   ),
 );
 
@@ -62,6 +65,7 @@ class RegisterPaymentSheet extends ConsumerStatefulWidget {
     required this.otherFirstName,
     required this.theyPayMe,
     required this.pendings,
+    this.initialSelectedIds,
   });
 
   final String me;
@@ -70,13 +74,19 @@ class RegisterPaymentSheet extends ConsumerStatefulWidget {
   final bool theyPayMe;
   final List<PendingItem> pendings;
 
+  /// The items that start included; all of them when `null`.
+  final Set<String>? initialSelectedIds;
+
   @override
   ConsumerState<RegisterPaymentSheet> createState() =>
       _RegisterPaymentSheetState();
 }
 
 class _RegisterPaymentSheetState extends ConsumerState<RegisterPaymentSheet> {
-  late final Set<String> _included = {for (final p in widget.pendings) p.id};
+  late final Set<String> _included = {
+    for (final p in widget.pendings)
+      if (widget.initialSelectedIds?.contains(p.id) ?? true) p.id,
+  };
   late final TextEditingController _amount = TextEditingController(
     text: PesosInputFormatter.format(_max),
   );

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditCheckFor,
   EventError,
+  eventDeliveries,
   memberDelivery,
   movementDelivery,
   parseRequest,
@@ -277,6 +278,110 @@ describe('memberDelivery', () => {
           { type: 'member.removed', groupId: 'g1', memberUid: 'caro' },
           { caller: 'ana', group: removedGroup, actor: ana, member, target: null, audited: false },
         ),
+      ),
+    ).toBe(409);
+  });
+});
+
+describe('event.created', () => {
+  const event = (data: Record<string, unknown> = {}) =>
+    doc('e1', {
+      name: 'Asado donde Feli',
+      createdBy: 'ana',
+      payers: [{ uid: 'ana', amount: 90000 }],
+      participants: [
+        { uid: 'ana', share: 30000, fixed: false },
+        { uid: 'beto', share: 30000, fixed: false },
+        { uid: 'caro', share: 30000, fixed: true, note: 'sin carne' },
+      ],
+      deleted: false,
+      ...data,
+    });
+
+  it('parses the request', () => {
+    expect(parseRequest({ type: 'event.created', groupId: 'g1', eventId: 'e1' })).toEqual({
+      type: 'event.created',
+      groupId: 'g1',
+      eventId: 'e1',
+    });
+    expect(
+      errorStatus(() => parseRequest({ type: 'event.created', groupId: 'g1' })),
+    ).toBe(400);
+  });
+
+  it('tells each person in it their own share, once', () => {
+    const deliveries = eventDeliveries({
+      caller: 'ana',
+      group,
+      actor: ana,
+      event: event(),
+    });
+    expect(deliveries.map((d) => d.recipients)).toEqual([['beto'], ['caro']]);
+    expect(deliveries[0]).toMatchObject({
+      key: 'ec_g1_e1_beto',
+      data: {
+        type: 'event.created',
+        groupId: 'g1',
+        groupName: 'Viernes',
+        actorUid: 'ana',
+        actorName: 'Ana Ruiz',
+        eventId: 'e1',
+        eventName: 'Asado donde Feli',
+        share: '30000',
+        paid: '0',
+      },
+    });
+  });
+
+  it('tells a payer who did not take part what they paid', () => {
+    const deliveries = eventDeliveries({
+      caller: 'ana',
+      group,
+      actor: ana,
+      event: event({
+        payers: [
+          { uid: 'ana', amount: 50000 },
+          { uid: 'caro', amount: 40000 },
+        ],
+        participants: [
+          { uid: 'ana', share: 45000 },
+          { uid: 'beto', share: 45000 },
+        ],
+      }),
+    });
+    const caro = deliveries.find((d) => d.recipients[0] === 'caro');
+    expect(caro?.data).toMatchObject({ share: '0', paid: '40000' });
+  });
+
+  it('skips people who are no longer in the group', () => {
+    const deliveries = eventDeliveries({
+      caller: 'ana',
+      group,
+      actor: ana,
+      event: event({
+        participants: [
+          { uid: 'ana', share: 45000 },
+          { uid: 'zoe', share: 45000 },
+        ],
+      }),
+    });
+    expect(deliveries).toEqual([]);
+  });
+
+  it('only its author sends it, and not once deleted', () => {
+    expect(
+      errorStatus(() =>
+        eventDeliveries({ caller: 'beto', group, actor: beto, event: event() }),
+      ),
+    ).toBe(403);
+    expect(
+      errorStatus(() =>
+        eventDeliveries({
+          caller: 'ana',
+          group,
+          actor: ana,
+          event: event({ deleted: true }),
+        }),
       ),
     ).toBe(409);
   });

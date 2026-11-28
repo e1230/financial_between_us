@@ -32,6 +32,8 @@ class FbuTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.onChanged,
     this.onSubmitted,
+    this.maxLines = 1,
+    this.minHeight = AuthMetrics.fieldHeight,
   });
 
   final TextEditingController controller;
@@ -54,6 +56,12 @@ class FbuTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Lines before the text scrolls; `null` grows with the text.
+  final int? maxLines;
+
+  /// Height of the filled box (56 by default; taller for multiline).
+  final double minHeight;
 
   @override
   State<FbuTextField> createState() => _FbuTextFieldState();
@@ -103,7 +111,7 @@ class _FbuTextFieldState extends State<FbuTextField> {
 
     final field = AnimatedContainer(
       duration: fast,
-      constraints: const BoxConstraints(minHeight: AuthMetrics.fieldHeight),
+      constraints: BoxConstraints(minHeight: widget.minHeight),
       padding: EdgeInsets.only(
         left: tokens.space2,
         right: widget.isPassword ? 0 : tokens.space2,
@@ -117,6 +125,10 @@ class _FbuTextFieldState extends State<FbuTextField> {
         ),
       ),
       child: Row(
+        // A taller (multiline) field keeps its label at the top.
+        crossAxisAlignment: widget.minHeight > AuthMetrics.fieldHeight
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Padding(
@@ -149,6 +161,7 @@ class _FbuTextFieldState extends State<FbuTextField> {
                     inputFormatters: widget.inputFormatters,
                     onChanged: widget.onChanged,
                     onSubmitted: widget.onSubmitted,
+                    maxLines: widget.isPassword ? 1 : widget.maxLines,
                     style: styles.fieldValue,
                     cursorColor: tokens.accent,
                     // Every border and the fill are set explicitly so the

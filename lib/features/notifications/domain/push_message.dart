@@ -86,6 +86,22 @@ sealed class PushMessage {
       );
     }
 
+    if (type == EventPush.wire) {
+      final eventId = text('eventId');
+      if (eventId == null || eventId.isEmpty) return null;
+      return EventPush(
+        groupId: groupId,
+        groupName: groupName,
+        actorUid: actorUid,
+        actorName: actorName,
+        recipientUid: recipientUid,
+        eventId: eventId,
+        eventName: text('eventName') ?? '',
+        share: int.tryParse(text('share') ?? '') ?? 0,
+        paid: int.tryParse(text('paid') ?? '') ?? 0,
+      );
+    }
+
     final memberKind = MemberPushKind.fromWire(type);
     final memberUid = text('memberUid');
     if (memberKind == null || memberUid == null || memberUid.isEmpty) {
@@ -241,5 +257,49 @@ final class MemberPush extends PushMessage {
     'recipientUid': recipientUid,
     'memberUid': memberUid,
     'memberName': memberName,
+  };
+}
+
+/// Someone created an event the recipient takes part in (or paid).
+final class EventPush extends PushMessage {
+  const EventPush({
+    required super.groupId,
+    required super.groupName,
+    required super.actorUid,
+    required super.actorName,
+    required super.recipientUid,
+    required this.eventId,
+    required this.eventName,
+    required this.share,
+    required this.paid,
+  });
+
+  /// Wire name of the type.
+  static const String wire = 'event.created';
+
+  final String eventId;
+  final String eventName;
+
+  /// Whole pesos of the recipient's share (0 when they did not take part).
+  final int share;
+
+  /// Whole pesos the recipient put to pay the bill (0 when they did not).
+  final int paid;
+
+  @override
+  String get key => 'event_$eventId';
+
+  @override
+  Map<String, String> toData() => {
+    'type': wire,
+    'groupId': groupId,
+    'groupName': groupName,
+    'actorUid': actorUid,
+    'actorName': actorName,
+    'recipientUid': recipientUid,
+    'eventId': eventId,
+    'eventName': eventName,
+    'share': '$share',
+    'paid': '$paid',
   };
 }

@@ -8,9 +8,12 @@ part of 'home_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The Home chart, from the movements of the group.
 
 @ProviderFor(homeActivityRepository)
 final homeActivityRepositoryProvider = HomeActivityRepositoryProvider._();
+
+/// The Home chart, from the movements of the group.
 
 final class HomeActivityRepositoryProvider
     extends
@@ -20,6 +23,7 @@ final class HomeActivityRepositoryProvider
           HomeActivityRepository
         >
     with $Provider<HomeActivityRepository> {
+  /// The Home chart, from the movements of the group.
   HomeActivityRepositoryProvider._()
     : super(
         from: null,
@@ -55,7 +59,7 @@ final class HomeActivityRepositoryProvider
 }
 
 String _$homeActivityRepositoryHash() =>
-    r'770f63ab4af7333941044abaa668c547d49996c9';
+    r'836f5aeec6bc7a2bfa055e5320d6e20d2bf501fe';
 
 /// Period of the Home chart; kept while the app is open.
 

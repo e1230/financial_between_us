@@ -54,7 +54,8 @@ DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 
 /// The Home chart of [uid] from the active [movements] of one group:
 ///
-/// - "Pagado": what [uid] paid in each slot (their payments).
+/// - "Pagado": what [uid] paid in each slot: their payments and what they
+///   put to pay the bill of an event ([billsPaid]).
 /// - "Te deben" / "Debes": the balances at the end of each slot, person by
 ///   person, so debts between the same two people already cancelled each
 ///   other ([PairLedger] offsets them): someone who owes [uid] 5.000 net
@@ -66,7 +67,9 @@ ActivitySeries activitySeriesOf({
   required Iterable<LedgerMovement> movements,
   required ActivityPeriod period,
   required DateTime now,
+  Iterable<({DateTime date, int amount})> billsPaid = const [],
 }) {
+  final bills = billsPaid.toList();
   final mine = [
     for (final m in movements)
       if (m.isActive && m.involves(uid) && m.otherParty(uid) != uid) m,
@@ -79,14 +82,20 @@ ActivitySeries activitySeriesOf({
   for (final slot in activitySlots(period, now)) {
     paid.add(
       mine
-          .where(
-            (m) =>
-                m.isPayment &&
-                m.debtorUid == uid &&
-                !m.date.isBefore(slot.start) &&
-                m.date.isBefore(slot.end),
-          )
-          .fold(0, (sum, m) => sum + m.amount),
+              .where(
+                (m) =>
+                    m.isPayment &&
+                    m.debtorUid == uid &&
+                    !m.date.isBefore(slot.start) &&
+                    m.date.isBefore(slot.end),
+              )
+              .fold(0, (sum, m) => sum + m.amount) +
+          bills
+              .where(
+                (b) =>
+                    !b.date.isBefore(slot.start) && b.date.isBefore(slot.end),
+              )
+              .fold(0, (sum, b) => sum + b.amount),
     );
     final until = [
       for (final m in mine)

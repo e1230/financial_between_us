@@ -4,6 +4,8 @@ import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/features/auth/data/auth_providers.dart';
 import 'package:financial_between_us/features/auth/data/auth_repository.dart';
 import 'package:financial_between_us/features/balances/data/balances_providers.dart';
+import 'package:financial_between_us/features/events/data/events_providers.dart';
+import 'package:financial_between_us/features/events/domain/group_event.dart';
 import 'package:financial_between_us/features/groups/data/groups_providers.dart';
 import 'package:financial_between_us/features/groups/data/selected_group_repository.dart';
 import 'package:financial_between_us/features/groups/domain/group.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/events_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/group_fakes.dart';
 import '../../support/movements_fakes.dart';
@@ -70,9 +73,11 @@ class BalancesHarness {
     required this.uploader,
     required this.router,
     required this.copied,
+    required this.events,
   });
 
   final FakeMovementsRepository movements;
+  final FakeEventsRepository events;
   final FakeShareService share;
   final FakeReceiptPicker picker;
   final FakeReceiptUploader uploader;
@@ -86,6 +91,7 @@ Future<BalancesHarness> pumpBalances(
   String location = AppRoutes.balances,
   List<Group>? groups,
   FakeMovementsRepository? movements,
+  List<GroupEvent> events = const [],
   Size size = const Size(360, 800),
   double textScale = 1,
   bool reduceMotion = false,
@@ -106,6 +112,7 @@ Future<BalancesHarness> pumpBalances(
   );
 
   final repo = movements ?? FakeMovementsRepository(sampleMovements());
+  final eventsRepo = FakeEventsRepository(repo, events);
   final share = FakeShareService();
   final picker = FakeReceiptPicker();
   final uploader = FakeReceiptUploader();
@@ -166,6 +173,7 @@ Future<BalancesHarness> pumpBalances(
         paymentAccountsRepositoryProvider.overrideWithValue(accounts),
         shareServiceProvider.overrideWithValue(share),
         movementsRepositoryProvider.overrideWithValue(repo),
+        eventsRepositoryProvider.overrideWithValue(eventsRepo),
         receiptPickerProvider.overrideWithValue(picker),
         receiptUploaderProvider.overrideWithValue(uploader),
       ],
@@ -194,6 +202,7 @@ Future<BalancesHarness> pumpBalances(
     uploader: uploader,
     router: router,
     copied: copied,
+    events: eventsRepo,
   );
 }
 

@@ -1,4 +1,4 @@
-import '../domain/group_event.dart';
+import '../../events/domain/group_event.dart';
 import '../domain/ledger_movement.dart';
 import '../domain/payment_allocation.dart';
 import 'movements_repository.dart';

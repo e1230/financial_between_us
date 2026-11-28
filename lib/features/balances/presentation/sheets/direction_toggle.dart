@@ -6,16 +6,21 @@ import '../balances_strings.dart';
 import '../balances_text_styles.dart';
 
 /// "{Nombre} me debe" | "Yo le debo": a 44 dp pill on the background color
-/// whose white half marks the direction.
+/// whose white half marks the direction. With [otherLabel] it is any choice
+/// between two options ("Una persona" | "Varias personas").
 class DirectionToggle extends StatelessWidget {
   const DirectionToggle({
     super.key,
     required this.theyOweMeLabel,
     required this.theyOweMe,
     required this.onChanged,
+    this.otherLabel = BalancesStrings.iOweThem,
   });
 
   final String theyOweMeLabel;
+
+  /// Label of the second half (when [theyOweMe] is `false`).
+  final String otherLabel;
   final bool theyOweMe;
   final ValueChanged<bool>? onChanged;
 
@@ -77,12 +82,7 @@ class DirectionToggle extends StatelessWidget {
               ),
             ),
           ),
-          Row(
-            children: [
-              half(true, theyOweMeLabel),
-              half(false, BalancesStrings.iOweThem),
-            ],
-          ),
+          Row(children: [half(true, theyOweMeLabel), half(false, otherLabel)]),
         ],
       ),
     );

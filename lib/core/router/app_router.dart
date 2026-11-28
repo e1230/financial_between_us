@@ -16,12 +16,15 @@ import '../../features/balances/presentation/attachment_viewer_screen.dart';
 import '../../features/balances/presentation/balances_metrics.dart';
 import '../../features/balances/presentation/balances_screen.dart';
 import '../../features/balances/presentation/person/person_balance_screen.dart';
+import '../../features/events/presentation/detail/event_detail_screen.dart';
+import '../../features/events/presentation/events_metrics.dart';
+import '../../features/events/presentation/events_screen.dart';
+import '../../features/events/presentation/form/event_form_screen.dart';
 import '../../features/groups/presentation/group_detail_screen.dart';
 import '../../features/groups/presentation/groups_screen.dart';
 import '../../features/home/presentation/home_metrics.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
-import '../../features/home/presentation/home_strings.dart';
 import '../../features/home/presentation/menu/avatar_menu_screen.dart';
 import '../../features/onboarding/presentation/walkthrough_screen.dart';
 import '../../features/payment_accounts/presentation/form/edit_payment_account_screen.dart';
@@ -31,7 +34,6 @@ import '../../features/profile/presentation/complete_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../theme/app_tokens.dart';
-import '../widgets/pending_screen.dart';
 
 part 'app_router.g.dart';
 
@@ -67,6 +69,10 @@ abstract final class AppRoutes {
   static const String groupDetail = '/groups/:groupId';
   static const String newEvent = '/events/new';
 
+  /// Detail of an event; `?group=` is its group id.
+  static const String eventDetail = '/events/:eventId';
+  static const String editEvent = '/events/:eventId/edit';
+
   // Auth (nested so the back stack follows the auth flow).
   static const String welcome = '/auth';
   static const String register = '/auth/register';
@@ -96,6 +102,18 @@ abstract final class AppRoutes {
       movementQuery: ?movementId,
       if (movementId != null && reject) rejectQuery: '1',
     },
+  ).toString();
+
+  /// Detail of the event [eventId] of [groupId].
+  static String eventDetailFor(String groupId, String eventId) => Uri(
+    path: '$events/$eventId',
+    queryParameters: {groupQuery: groupId},
+  ).toString();
+
+  /// Form to edit the event [eventId] of [groupId].
+  static String editEventFor(String groupId, String eventId) => Uri(
+    path: '$events/$eventId/edit',
+    queryParameters: {groupQuery: groupId},
   ).toString();
 
   /// Detail of the group [groupId].
@@ -249,12 +267,42 @@ StatefulShellRoute homeShellRoute() {
         routes: [
           GoRoute(
             path: AppRoutes.events,
-            builder: (context, state) =>
-                const PendingScreen(name: HomeStrings.tabEvents),
+            builder: (context, state) => const EventsScreen(),
             routes: [
-              _pending(
-                _child(AppRoutes.newEvent, of: AppRoutes.events),
-                HomeStrings.addEvent,
+              // Before `:eventId`, so "new" is not taken for an id.
+              GoRoute(
+                path: _child(AppRoutes.newEvent, of: AppRoutes.events),
+                parentNavigatorKey: rootNavigatorKey,
+                pageBuilder: (context, state) => MaterialPage<void>(
+                  key: state.pageKey,
+                  fullscreenDialog: true,
+                  child: EventFormScreen(
+                    groupId: state.uri.queryParameters[AppRoutes.groupQuery],
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: _child(AppRoutes.eventDetail, of: AppRoutes.events),
+                parentNavigatorKey: rootNavigatorKey,
+                pageBuilder: (context, state) => _eventPage(context, state),
+                routes: [
+                  GoRoute(
+                    path: _child(
+                      AppRoutes.editEvent,
+                      of: AppRoutes.eventDetail,
+                    ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => MaterialPage<void>(
+                      key: state.pageKey,
+                      fullscreenDialog: true,
+                      child: EventFormScreen(
+                        groupId:
+                            state.uri.queryParameters[AppRoutes.groupQuery],
+                        eventId: state.pathParameters['eventId'],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -355,14 +403,6 @@ List<RouteBase> overShellRoutes() => [
   ),
 ];
 
-/// A page of a future module, over the shell.
-// TODO: replace each one with its screen when the module is built.
-GoRoute _pending(String path, String name) => GoRoute(
-  path: path,
-  parentNavigatorKey: rootNavigatorKey,
-  builder: (context, state) => PendingScreen(name: name),
-);
-
 /// The avatar menu: 450 ms, during which the avatar flies as a Hero and the
 /// page fades in. With `MediaQuery.disableAnimations`, a 150 ms fade.
 CustomTransitionPage<void> _menuPage(
@@ -378,6 +418,35 @@ CustomTransitionPage<void> _menuPage(
     child: const AvatarMenuScreen(),
     transitionDuration: duration,
     reverseTransitionDuration: duration,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: Curves.fastOutSlowIn,
+          ),
+          child: child,
+        ),
+  );
+}
+
+/// The detail of an event: a fade of 350 ms while the cover flies as a
+/// Hero from its card. With `MediaQuery.disableAnimations`, 150 ms. A
+/// missing `?group=` means the active group.
+CustomTransitionPage<void> _eventPage(
+  BuildContext context,
+  GoRouterState state,
+) {
+  final duration = MediaQuery.disableAnimationsOf(context)
+      ? EventsMetrics.reducedFade
+      : EventsMetrics.heroFlight;
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
+    child: EventDetailScreen(
+      groupId: state.uri.queryParameters[AppRoutes.groupQuery] ?? '',
+      eventId: state.pathParameters['eventId']!,
+    ),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(
           opacity: CurvedAnimation(

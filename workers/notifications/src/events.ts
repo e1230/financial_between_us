@@ -21,12 +21,16 @@ export const adminMemberEventTypes = [
   'member.removed',
 ] as const;
 
+/** Someone created an event (and its debts). */
+export const eventCreatedType = 'event.created';
+
 export type MovementEventType = (typeof movementEventTypes)[number];
 export type SelfMemberEventType = (typeof selfMemberEventTypes)[number];
 export type AdminMemberEventType = (typeof adminMemberEventTypes)[number];
 
 export type NotifyRequest =
   | { type: MovementEventType; groupId: string; movementIds: string[] }
+  | { type: typeof eventCreatedType; groupId: string; eventId: string }
   | { type: SelfMemberEventType; groupId: string }
   | { type: AdminMemberEventType; groupId: string; memberUid: string };
 
@@ -68,11 +72,15 @@ export function parseRequest(body: unknown): NotifyRequest {
   if (typeof body !== 'object' || body === null) {
     throw new EventError(400, 'body must be an object');
   }
-  const { type, groupId, movementIds, memberUid } = body as Record<
+  const { type, groupId, movementIds, memberUid, eventId } = body as Record<
     string,
     unknown
   >;
   if (!isId(groupId)) throw new EventError(400, 'invalid groupId');
+  if (type === eventCreatedType) {
+    if (!isId(eventId)) throw new EventError(400, 'invalid eventId');
+    return { type, groupId, eventId };
+  }
   if (isOneOf(movementEventTypes, type)) {
     if (
       !Array.isArray(movementIds) ||
@@ -249,7 +257,10 @@ export interface MemberContext {
 }
 
 export function memberDelivery(
-  request: Exclude<NotifyRequest, { type: MovementEventType }>,
+  request: Exclude<
+    NotifyRequest,
+    { type: MovementEventType } | { type: typeof eventCreatedType }
+  >,
   { caller, group, actor, member, target, audited }: MemberContext,
 ): Delivery {
   if (member === null) throw new EventError(404, 'member not found');
@@ -340,4 +351,67 @@ export function memberDelivery(
     recipients: without([...members, targetUid], caller),
     data,
   };
+}
+
+/** `[{uid, <amountKey>}]` of an event as uid → whole pesos (repeats add up). */
+function amountsOf(
+  data: Record<string, unknown>,
+  key: string,
+  amountKey: string,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  const value = data[key];
+  if (!Array.isArray(value)) return out;
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue;
+    const entry = item as Record<string, unknown>;
+    const uid = str(entry, 'uid');
+    const amount = int(entry, amountKey);
+    if (uid === null || amount === null) continue;
+    out.set(uid, (out.get(uid) ?? 0) + amount);
+  }
+  return out;
+}
+
+export interface EventContext {
+  caller: string;
+  group: Doc;
+  actor: Doc | null;
+  event: Doc;
+}
+
+/**
+ * One delivery per person in the event (payers and participants) but its
+ * author, each with their own share: "Ana creó «Asado»: tu parte $ 32.000".
+ */
+export function eventDeliveries({
+  caller,
+  group,
+  actor,
+  event,
+}: EventContext): Delivery[] {
+  const e = event.data;
+  if (str(e, 'createdBy') !== caller) throw new EventError(403, 'not its author');
+  if (e.deleted === true) throw new EventError(409, 'deleted');
+  const shares = amountsOf(e, 'participants', 'share');
+  const paid = amountsOf(e, 'payers', 'amount');
+  const members = strings(group.data, 'members');
+  const people = without(
+    [...paid.keys(), ...shares.keys()].filter((uid) => members.includes(uid)),
+    caller,
+  );
+  const base = {
+    ...baseData(eventCreatedType, group, caller, displayName(actor)),
+    eventId: event.id,
+    eventName: str(e, 'name') ?? '',
+  };
+  return people.map((uid) => ({
+    key: `ec_${group.id}_${event.id}_${uid}`,
+    recipients: [uid],
+    data: {
+      ...base,
+      share: String(shares.get(uid) ?? 0),
+      paid: String(paid.get(uid) ?? 0),
+    },
+  }));
 }

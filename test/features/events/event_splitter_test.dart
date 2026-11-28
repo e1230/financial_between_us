@@ -1,0 +1,265 @@
+import 'package:financial_between_us/features/events/domain/event_splitter.dart';
+import 'package:financial_between_us/features/events/domain/group_event.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+List<SplitParticipant> _people(
+  List<String> uids, {
+  Map<String, int> fixed = const {},
+}) => [
+  for (final uid in uids) SplitParticipant(uid: uid, fixedShare: fixed[uid]),
+];
+
+Map<String, int> _shares(EventSplit split) => {
+  for (final p in split.participants) p.uid: p.share,
+};
+
+int _sum(Iterable<int> values) => values.fold(0, (a, b) => a + b);
+
+void main() {
+  const me = 'me';
+  const meAll180 = [EventPayer(uid: me, amount: 180000)];
+
+  group('EventSplitter.split', () {
+    test('splits the total equally', () {
+      final split = EventSplitter.split(
+        total: 128000,
+        payers: const [EventPayer(uid: me, amount: 128000)],
+        participants: _people([me, 'juli', 'santi', 'nico']),
+      );
+      expect(split.isValid, isTrue);
+      expect(split.equalShare, 32000);
+      expect(_shares(split).values, everyElement(32000));
+    });
+
+    test('fixed shares stay and the rest is split among the others', () {
+      // Capture 06: 180.000, 6 people, Juliana fixed at 20.000.
+      final split = EventSplitter.split(
+        total: 180000,
+        payers: meAll180,
+        participants: _people(
+          [me, 'santi', 'juli', 'nico', 'feli', 'dani'],
+          fixed: {'juli': 20000},
+        ),
+      );
+      expect(split.isValid, isTrue);
+      expect(split.equalShare, 32000);
+      expect(_shares(split), {
+        me: 32000,
+        'santi': 32000,
+        'juli': 20000,
+        'nico': 32000,
+        'feli': 32000,
+        'dani': 32000,
+      });
+      expect(split.participants[2].fixed, isTrue);
+
+      final debts = EventSplitter.debtsOf(
+        total: 180000,
+        payers: meAll180,
+        participants: split.participants,
+      );
+      expect(debts.every((d) => d.creditorUid == me), isTrue);
+      expect(_sum(debts.map((d) => d.amount)), 148000);
+    });
+
+    test('the rounding leftover goes to the payer, no peso is lost', () {
+      final split = EventSplitter.split(
+        total: 100000,
+        payers: const [EventPayer(uid: 'carlos', amount: 100000)],
+        participants: _people([me, 'carlos', 'vale']),
+      );
+      expect(_shares(split), {me: 33333, 'carlos': 33334, 'vale': 33333});
+      expect(_sum(_shares(split).values), 100000);
+    });
+
+    test('without the payer taking part, the leftover goes to the first', () {
+      final split = EventSplitter.split(
+        total: 100000,
+        payers: const [EventPayer(uid: me, amount: 100000)],
+        participants: _people(['santi', 'juli', 'nico']),
+      );
+      expect(_shares(split), {'santi': 33334, 'juli': 33333, 'nico': 33333});
+      expect(split.isValid, isTrue);
+    });
+
+    test('a fixed payer is skipped for the leftover', () {
+      final split = EventSplitter.split(
+        total: 100001,
+        payers: const [EventPayer(uid: me, amount: 100001)],
+        participants: _people([me, 'santi', 'juli'], fixed: {me: 1}),
+      );
+      expect(_shares(split), {me: 1, 'santi': 50000, 'juli': 50000});
+    });
+
+    test('fixed shares above the total are an issue', () {
+      final split = EventSplitter.split(
+        total: 50000,
+        payers: const [EventPayer(uid: me, amount: 50000)],
+        participants: _people([me, 'santi'], fixed: {'santi': 60000}),
+      );
+      expect(split.issues.single, isA<SplitFixedExceedTotal>());
+    });
+
+    test('all fixed must add up to the total', () {
+      final missing = EventSplitter.split(
+        total: 50000,
+        payers: const [EventPayer(uid: me, amount: 50000)],
+        participants: _people(
+          [me, 'santi'],
+          fixed: {me: 20000, 'santi': 20000},
+        ),
+      );
+      expect(
+        missing.issues.single,
+        isA<SplitSharesMissing>().having((i) => i.amount, 'amount', 10000),
+      );
+
+      final surplus = EventSplitter.split(
+        total: 50000,
+        payers: const [EventPayer(uid: me, amount: 50000)],
+        participants: _people(
+          [me, 'santi'],
+          fixed: {me: 30000, 'santi': 30000},
+        ),
+      );
+      expect(
+        surplus.issues.single,
+        isA<SplitSharesSurplus>().having((i) => i.amount, 'amount', 10000),
+      );
+    });
+
+    test('needs 2 participants, or 1 that is not the only payer', () {
+      expect(
+        EventSplitter.split(
+          total: 1000,
+          payers: const [EventPayer(uid: me, amount: 1000)],
+          participants: _people([me]),
+        ).issues,
+        [isA<SplitTooFewParticipants>()],
+      );
+      // Paid for someone else without taking part.
+      expect(
+        EventSplitter.split(
+          total: 1000,
+          payers: const [EventPayer(uid: me, amount: 1000)],
+          participants: _people(['santi']),
+        ).isValid,
+        isTrue,
+      );
+      expect(
+        EventSplitter.split(
+          total: 1000,
+          payers: const [EventPayer(uid: me, amount: 1000)],
+          participants: const [],
+        ).issues,
+        contains(isA<SplitTooFewParticipants>()),
+      );
+    });
+
+    test('a missing total and payers that do not add up are issues', () {
+      expect(
+        EventSplitter.split(
+          total: 0,
+          payers: const [EventPayer(uid: me, amount: 0)],
+          participants: _people([me, 'santi']),
+        ).issues,
+        [isA<SplitTotalRequired>()],
+      );
+      final split = EventSplitter.split(
+        total: 180000,
+        payers: const [
+          EventPayer(uid: me, amount: 100000),
+          EventPayer(uid: 'feli', amount: 60000),
+        ],
+        participants: _people([me, 'feli', 'santi']),
+      );
+      expect(
+        split.issues.single,
+        isA<SplitPayersMismatch>().having((i) => i.difference, 'diff', -20000),
+      );
+    });
+  });
+
+  group('EventSplitter.debtsOf', () {
+    test('one payer: everybody else owes them their share', () {
+      final debts = EventSplitter.debtsOf(
+        total: 90000,
+        payers: const [EventPayer(uid: me, amount: 90000)],
+        participants: const [
+          EventParticipant(uid: me, share: 30000),
+          EventParticipant(uid: 'santi', share: 30000),
+          EventParticipant(uid: 'juli', share: 30000),
+        ],
+      );
+      expect(debts, const [
+        EventDebt(debtorUid: 'santi', creditorUid: me, amount: 30000),
+        EventDebt(debtorUid: 'juli', creditorUid: me, amount: 30000),
+      ]);
+    });
+
+    test('several payers: in proportion to what each one put', () {
+      // Tú 100.000 and Feli 80.000 of 180.000.
+      const payers = [
+        EventPayer(uid: me, amount: 100000),
+        EventPayer(uid: 'feli', amount: 80000),
+      ];
+      final debts = EventSplitter.debtsOf(
+        total: 180000,
+        payers: payers,
+        participants: const [
+          EventParticipant(uid: me, share: 60000),
+          EventParticipant(uid: 'feli', share: 60000),
+          EventParticipant(uid: 'santi', share: 60000),
+        ],
+      );
+      // Santi: 60.000 × 100/180 = 33.333,3 → 33.333; × 80/180 = 26.666,6
+      // → 26.667 (largest remainder), adding up to 60.000 exactly.
+      expect(
+        debts,
+        containsAll(const [
+          EventDebt(debtorUid: 'santi', creditorUid: me, amount: 33333),
+          EventDebt(debtorUid: 'santi', creditorUid: 'feli', amount: 26667),
+          EventDebt(debtorUid: me, creditorUid: 'feli', amount: 26667),
+          EventDebt(debtorUid: 'feli', creditorUid: me, amount: 33333),
+        ]),
+      );
+      expect(debts, hasLength(4));
+    });
+
+    test('what each participant owes adds up exactly with odd amounts', () {
+      const payers = [
+        EventPayer(uid: 'a', amount: 33337),
+        EventPayer(uid: 'b', amount: 33331),
+        EventPayer(uid: 'c', amount: 33333),
+      ];
+      const total = 100001;
+      final participants = [
+        for (final (uid, share) in [('x', 33334), ('y', 33333), ('z', 33334)])
+          EventParticipant(uid: uid, share: share),
+      ];
+      final debts = EventSplitter.debtsOf(
+        total: total,
+        payers: payers,
+        participants: participants,
+      );
+      for (final p in participants) {
+        expect(
+          _sum(debts.where((d) => d.debtorUid == p.uid).map((d) => d.amount)),
+          p.share,
+        );
+      }
+    });
+
+    test('a payer who did not take part is owed everything', () {
+      final debts = EventSplitter.debtsOf(
+        total: 40000,
+        payers: const [EventPayer(uid: me, amount: 40000)],
+        participants: const [
+          EventParticipant(uid: 'santi', share: 20000),
+          EventParticipant(uid: 'juli', share: 20000),
+        ],
+      );
+      expect(_sum(debts.map((d) => d.amount)), 40000);
+    });
+  });
+}

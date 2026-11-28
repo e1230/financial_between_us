@@ -14,7 +14,10 @@ part 'home_providers.g.dart';
 /// The Home chart, from the movements of the group.
 @Riverpod(keepAlive: true)
 HomeActivityRepository homeActivityRepository(Ref ref) =>
-    MovementsHomeActivityRepository(ref.watch(movementsRepositoryProvider));
+    MovementsHomeActivityRepository(
+      ref.watch(movementsRepositoryProvider),
+      events: ref.watch(groupEventsRepositoryProvider),
+    );
 
 /// Period of the Home chart; kept while the app is open.
 @Riverpod(keepAlive: true)

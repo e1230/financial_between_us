@@ -632,6 +632,69 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // groups/{groupId}/events/{eventId}
+      //   → { name, description, total, date, createdBy, createdAt, updatedAt,
+      //       payers [{uid, amount}], participants [{uid, share, fixed, note?}],
+      //       memberUids, photos [{url, width, height, bytes, label?}],
+      //       deleted, deletedAt? }
+      // An outing whose bill is split among who took part. Its debts live in
+      // `movements` (kind `event`), written by its author in the same batch.
+      // Only its author edits it or deletes it (soft delete). The rules
+      // cannot check that payers and shares add up to the total (accepted
+      // risk among friends).
+      match /events/{eventId} {
+        function e() {
+          return request.resource.data;
+        }
+
+        function validEvent() {
+          return e().keys().hasOnly(['name', 'description', 'total', 'date',
+               'createdBy', 'createdAt', 'updatedAt', 'payers', 'participants',
+               'memberUids', 'photos', 'deleted', 'deletedAt'])
+            && e().name is string
+            && e().name.trim().size() >= 2
+            && e().name.size() <= 40
+            && e().description is string
+            && e().description.size() <= 140
+            && e().total is int
+            && e().total > 0
+            && e().total <= 100000000
+            && e().date is timestamp
+            && e().payers is list
+            && e().payers.size() >= 1
+            && e().payers.size() <= 10
+            && e().participants is list
+            && e().participants.size() >= 1
+            && e().participants.size() <= 10
+            && e().memberUids is list
+            && e().memberUids.size() <= 20
+            && e().photos is list
+            && e().photos.size() <= 4
+            && e().deleted is bool
+            && e().updatedAt == request.time;
+        }
+
+        allow read: if isActiveMember();
+        allow create: if isActiveMember()
+          && validEvent()
+          && e().createdBy == request.auth.uid
+          && e().createdAt == request.time
+          && e().deleted == false
+          && !('deletedAt' in e());
+        allow update: if isActiveMember()
+          && resource.data.createdBy == request.auth.uid
+          && resource.data.deleted == false
+          && validEvent()
+          && e().createdBy == resource.data.createdBy
+          && e().createdAt == resource.data.createdAt
+          && (e().deleted == false
+            ? !('deletedAt' in e())
+            : e().diff(resource.data).affectedKeys()
+                .hasOnly(['deleted', 'deletedAt', 'updatedAt'])
+              && e().deletedAt == request.time);
+        allow delete: if false;
+      }
+
       // groups/{groupId}/movements/{movementId}
       //   → { type (debt|payment), debtorUid, creditorUid, participants,
       //       pairKey (both uids sorted, joined with _), amount, kind?, eventId?, eventName?, concept, appliedTo?,
@@ -654,6 +717,22 @@ service cloud.firestore {
             || (d()[field] is string && d()[field].size() <= max);
         }
 
+        function eventPath(eventId) {
+          return /databases/$(database)/documents/groups/$(groupId)/events/$(eventId);
+        }
+
+        // A debt of an event written by the event's author for two other
+        // people (its debtor and a payer), in the batch that creates or
+        // edits the event.
+        function writtenByEventAuthor() {
+          return d().type == 'debt'
+            && d().get('kind', null) == 'event'
+            && d().get('eventId', null) is string
+            && existsAfter(eventPath(d().eventId))
+            && getAfter(eventPath(d().eventId)).data.createdBy == request.auth.uid
+            && getAfter(eventPath(d().eventId)).data.deleted == false;
+        }
+
         function validNewMovement() {
           return d().keys().hasOnly(['type', 'debtorUid', 'creditorUid',
                'participants', 'pairKey', 'amount', 'kind', 'eventId', 'eventName',
@@ -667,7 +746,7 @@ service cloud.firestore {
             && d().pairKey == (d().debtorUid < d().creditorUid
               ? d().debtorUid + '_' + d().creditorUid
               : d().creditorUid + '_' + d().debtorUid)
-            && request.auth.uid in d().participants
+            && (request.auth.uid in d().participants || writtenByEventAuthor())
             && d().createdBy == request.auth.uid
             && d().amount is int
             && d().amount > 0
@@ -700,10 +779,14 @@ service cloud.firestore {
             == resource.data.seenBy.toSet().union([request.auth.uid].toSet());
         }
 
+        // A debt written by someone who is not a party (an event's author)
+        // is rejected only by its debtor.
         function validReject() {
           return resource.data.status == 'active'
             && request.auth.uid in resource.data.participants
             && request.auth.uid != resource.data.createdBy
+            && (resource.data.createdBy in resource.data.participants
+              || request.auth.uid == resource.data.debtorUid)
             && changed().hasOnly(['status', 'rejectedAt', 'rejectedBy',
                  'rejectReason', 'rejectNote', 'seenBy'])
             && d().status == 'rejected'

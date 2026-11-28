@@ -1,3 +1,4 @@
+import 'package:financial_between_us/features/events/presentation/events_screen.dart';
 import 'package:financial_between_us/core/router/app_router.dart';
 import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/core/widgets/fbu_pill_button.dart';
@@ -254,7 +255,7 @@ void main() {
 
       await tester.tap(find.text('Eventos'));
       await tester.pumpAndSettle();
-      expect(find.text('Eventos (pendiente)'), findsNothing);
+      expect(find.byType(EventsScreen), findsNothing);
     });
 
     testWidgets('no overflow at 130 % text on 360×640', (tester) async {

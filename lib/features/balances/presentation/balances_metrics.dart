@@ -122,9 +122,6 @@ abstract final class BalancesMetrics {
   static const double focusBorder = 1.5;
   static const double quickChipHeight = 40;
   static const double appliesRowHeight = 48;
-  static const double checkbox = 20;
-  static const double checkboxRadius = 6;
-  static const double checkIcon = 16;
   static const double accountChipHeight = 48;
   static const double accountRadioHeight = 56;
   static const double radioSize = 20;

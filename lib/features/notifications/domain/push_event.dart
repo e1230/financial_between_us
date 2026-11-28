@@ -84,3 +84,17 @@ final class AdminMembershipEvent extends PushEvent {
   @override
   Map<String, Object> toJson() => {...super.toJson(), 'memberUid': memberUid};
 }
+
+/// Someone created an event (and its debts): its participants and payers
+/// are told.
+final class EventCreatedEvent extends PushEvent {
+  const EventCreatedEvent(super.groupId, this.eventId);
+
+  final String eventId;
+
+  @override
+  String get type => 'event.created';
+
+  @override
+  Map<String, Object> toJson() => {...super.toJson(), 'eventId': eventId};
+}

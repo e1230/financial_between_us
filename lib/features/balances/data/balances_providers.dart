@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/data/cloudinary_providers.dart';
 import '../../../core/data/firestore_providers.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../events/data/events_providers.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/domain/group.dart';
 import '../../notifications/data/notifications_data_providers.dart';
@@ -10,7 +11,7 @@ import '../../notifications/data/notifying_movements_repository.dart';
 import '../domain/balances_overview.dart';
 import '../domain/balances_scope.dart';
 import '../domain/debt.dart';
-import '../domain/group_event.dart';
+import '../../events/domain/group_event.dart';
 import '../domain/ledger_movement.dart';
 import '../domain/pair_balances.dart';
 import '../domain/pair_ledger.dart';
@@ -38,9 +39,10 @@ ReceiptUploader receiptUploader(Ref ref) =>
 @Riverpod(keepAlive: true)
 ReceiptPicker receiptPicker(Ref ref) => DeviceReceiptPicker();
 
+/// The events a debt can belong to, from the events module.
 @Riverpod(keepAlive: true)
 GroupEventsRepository groupEventsRepository(Ref ref) =>
-    const NoGroupEventsRepository();
+    ref.watch(eventsRepositoryProvider);
 
 @Riverpod(keepAlive: true)
 MovementActions movementActions(Ref ref) => MovementActions(

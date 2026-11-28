@@ -6,7 +6,7 @@ import '../../../../core/widgets/fbu_primary_button.dart';
 import '../../../auth/presentation/widgets/fbu_text_field.dart';
 import '../../data/balances_providers.dart';
 import '../../data/receipt_picker.dart';
-import '../../domain/group_event.dart';
+import '../../../events/domain/group_event.dart';
 import '../../domain/movement_validators.dart';
 import '../balances_format.dart';
 import '../balances_metrics.dart';

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/platform/share_service.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/fbu_toast.dart';
 import '../../../auth/data/auth_providers.dart';
@@ -209,6 +211,16 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     UserProfile? other, {
     bool openReject = false,
   }) async {
+    // A debt of an event opens the event (a notification's "Rechazar" still
+    // opens the movement, to reject it).
+    final eventId = movement.eventId;
+    if (!openReject &&
+        movement.isDebt &&
+        movement.kind == DebtKind.event &&
+        eventId != null) {
+      await context.push(AppRoutes.eventDetailFor(movement.groupId, eventId));
+      return;
+    }
     final first = PersonNames.first(other);
     final me = _me;
     final outcome = await showMovementDetailSheet(

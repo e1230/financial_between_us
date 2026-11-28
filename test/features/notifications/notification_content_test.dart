@@ -23,7 +23,42 @@ Map<String, Object?> _member(
   'memberName': 'Carolina Díaz',
 };
 
+Map<String, Object?> _event({String share = '32000', String paid = '0'}) => {
+  'type': 'event.created',
+  'groupId': 'g1',
+  'groupName': 'Viernes',
+  'actorUid': 'ana',
+  'actorName': 'Ana Ruiz',
+  'recipientUid': 'beto',
+  'eventId': 'e1',
+  'eventName': 'Asado donde Feli',
+  'share': share,
+  'paid': paid,
+};
+
 void main() {
+  group('a new event, for the people in it', () {
+    test('a participant gets their share and opens the event', () {
+      final message = PushMessage.parse(_event());
+      expect(message, isA<EventPush>());
+      expect(PushMessage.parse(message!.toData()), isA<EventPush>());
+      final c = NotificationContent.of(message);
+      expect(c.title, 'Ana creó «Asado donde Feli»');
+      expect(c.body, r'Tu parte: $ 32.000 · Viernes · Ya se aplicó a tu saldo');
+      expect(c.showsAnswerActions, isFalse);
+      expect(c.route, AppRoutes.eventDetailFor('g1', 'e1'));
+    });
+
+    test('a payer who did not take part gets what they paid', () {
+      final c = _content(_event(share: '0', paid: '40000'));
+      expect(c.body, r'Pagaste $ 40.000 · Viernes');
+    });
+
+    test('an event without id is ignored', () {
+      expect(PushMessage.parse({..._event(), 'eventId': ''}), isNull);
+    });
+  });
+
   group('a new movement, from the recipient side', () {
     test('a payment to the recipient', () {
       final c = _content(movementData());

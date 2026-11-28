@@ -82,6 +82,21 @@ abstract final class NotificationStrings {
     'Ya no cuenta en tu saldo',
   ].join(' · ');
 
+  // A new event, for the people in it.
+  static String eventCreated(String first, String event) =>
+      '${_with(first, _someone)} creó «$event»';
+
+  static String eventBody({
+    required int share,
+    required int paid,
+    required String group,
+  }) => [
+    if (share > 0) 'Tu parte: ${_amount(share)}',
+    if (share == 0 && paid > 0) 'Pagaste ${_amount(paid)}',
+    if (group.isNotEmpty) group,
+    if (share > 0) 'Ya se aplicó a tu saldo',
+  ].join(' · ');
+
   // Membership.
   static String newMemberTitle(String group) => 'Nuevo integrante en $group';
   static String joinedBody(String first) =>

@@ -1,0 +1,117 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'group_event.freezed.dart';
+
+/// Someone who paid (part of) the bill of an event.
+@freezed
+abstract class EventPayer with _$EventPayer {
+  const factory EventPayer({
+    required String uid,
+
+    /// Whole pesos (COP), always positive.
+    required int amount,
+  }) = _EventPayer;
+}
+
+/// Someone who took part in an event and their share of the bill.
+@freezed
+abstract class EventParticipant with _$EventParticipant {
+  const factory EventParticipant({
+    required String uid,
+
+    /// Whole pesos (COP).
+    required int share,
+
+    /// The share was set by hand ("Editado"); the rest is split equally.
+    @Default(false) bool fixed,
+
+    /// Short note of a fixed share ("sin carne").
+    String? note,
+  }) = _EventParticipant;
+}
+
+/// A photo of an event (the bill or anything else), stored in Cloudinary.
+@freezed
+abstract class EventPhoto with _$EventPhoto {
+  const factory EventPhoto({
+    /// Cloudinary `secure_url`.
+    required String url,
+    @Default(0) int width,
+    @Default(0) int height,
+    @Default(0) int bytes,
+
+    /// "Factura" for the first one.
+    String? label,
+  }) = _EventPhoto;
+}
+
+/// An outing (or any plan) with a bill that one or more people paid and
+/// that is split among those who took part (`groups/{groupId}/events/{id}`).
+///
+/// Creating it writes one debt (`kind: event`) per participant and payer in
+/// the ledger. Whether it is open or closed is computed from those debts
+/// (see `EventProgress`), never stored.
+@freezed
+abstract class GroupEvent with _$GroupEvent {
+  const factory GroupEvent({
+    required String id,
+    required String groupId,
+
+    /// "Asado donde Feli" (2–40 characters).
+    required String name,
+
+    /// What it was about (0–140 characters).
+    @Default('') String description,
+
+    /// Whole pesos (COP), the whole bill (the tip included).
+    required int total,
+
+    /// When it happened (chosen by the user).
+    required DateTime date,
+    required String createdBy,
+
+    /// Set by the server; `null` while a local write is pending.
+    DateTime? createdAt,
+    DateTime? updatedAt,
+
+    /// They add up to [total]; by default only [createdBy].
+    @Default(<EventPayer>[]) List<EventPayer> payers,
+
+    /// They add up to [total].
+    @Default(<EventParticipant>[]) List<EventParticipant> participants,
+
+    /// At most 4; the first one is the cover.
+    @Default(<EventPhoto>[]) List<EventPhoto> photos,
+
+    /// Soft delete.
+    @Default(false) bool deleted,
+    DateTime? deletedAt,
+  }) = _GroupEvent;
+
+  const GroupEvent._();
+
+  /// Payers and participants, for `array-contains` queries: payers first,
+  /// without repeats.
+  List<String> get memberUids => {
+    for (final p in payers) p.uid,
+    for (final p in participants) p.uid,
+  }.toList();
+
+  /// How many people took part.
+  int get peopleCount => participants.length;
+
+  /// What [uid] paid of the bill (0 when they did not pay).
+  int paidBy(String uid) =>
+      payers.where((p) => p.uid == uid).fold(0, (sum, p) => sum + p.amount);
+
+  /// The share of [uid], or `null` when they did not take part.
+  int? shareOf(String uid) =>
+      participants.where((p) => p.uid == uid).firstOrNull?.share;
+
+  bool isPayer(String uid) => payers.any((p) => p.uid == uid);
+
+  bool isParticipant(String uid) => participants.any((p) => p.uid == uid);
+
+  /// The cover photo, if there is one.
+  EventPhoto? get cover => photos.firstOrNull;
+}

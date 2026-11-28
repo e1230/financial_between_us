@@ -144,8 +144,12 @@ final class ReceiptPickerProvider
 
 String _$receiptPickerHash() => r'a97c28399c1f8b31980dc6b8963a2150bb3e8008';
 
+/// The events a debt can belong to, from the events module.
+
 @ProviderFor(groupEventsRepository)
 final groupEventsRepositoryProvider = GroupEventsRepositoryProvider._();
+
+/// The events a debt can belong to, from the events module.
 
 final class GroupEventsRepositoryProvider
     extends
@@ -155,6 +159,7 @@ final class GroupEventsRepositoryProvider
           GroupEventsRepository
         >
     with $Provider<GroupEventsRepository> {
+  /// The events a debt can belong to, from the events module.
   GroupEventsRepositoryProvider._()
     : super(
         from: null,
@@ -190,7 +195,7 @@ final class GroupEventsRepositoryProvider
 }
 
 String _$groupEventsRepositoryHash() =>
-    r'c68dfd46ad42244b55fd004bd150f6750b87778d';
+    r'7f653f5dda8648ac3025e25b980488728057ce0c';
 
 @ProviderFor(movementActions)
 final movementActionsProvider = MovementActionsProvider._();

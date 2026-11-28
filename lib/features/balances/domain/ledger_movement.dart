@@ -201,8 +201,14 @@ abstract class LedgerMovement with _$LedgerMovement {
   /// The party that did not register it: the one who may reject it.
   String get recipientUid => otherParty(createdBy);
 
-  /// Only the recipient rejects, and only while it is active.
-  bool canReject(String uid) => isActive && involves(uid) && uid != createdBy;
+  /// Only the recipient rejects, and only while it is active. A debt of an
+  /// event may be written by someone who is not a party (whoever created
+  /// the event); then only its debtor rejects it.
+  bool canReject(String uid) =>
+      isActive &&
+      involves(uid) &&
+      uid != createdBy &&
+      (involves(createdBy) || uid == debtorUid);
 
   /// Only its author deletes it, and only while it is active.
   bool canDelete(String uid) => isActive && uid == createdBy;

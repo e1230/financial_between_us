@@ -10,6 +10,7 @@ import {
   auditCheckFor,
   type Delivery,
   EventError,
+  eventDeliveries,
   memberDelivery,
   movementDelivery,
   type NotifyRequest,
@@ -80,6 +81,12 @@ async function resolve(
     db.get(`users/${caller}`),
   ]);
   if (group === null) throw new EventError(404, 'group not found');
+
+  if ('eventId' in notify) {
+    const event = await db.get(`${groupPath}/events/${notify.eventId}`);
+    if (event === null) throw new EventError(404, 'event not found');
+    return eventDeliveries({ caller, group, actor, event });
+  }
 
   if ('movementIds' in notify) {
     const movements = await Promise.all(

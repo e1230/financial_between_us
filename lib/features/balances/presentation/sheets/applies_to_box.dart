@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/fbu_checkbox.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../domain/pair_ledger.dart';
 import '../../domain/payment_allocation.dart';
@@ -79,34 +80,7 @@ class AppliesToBox extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            AnimatedContainer(
-                              duration: fade,
-                              width: BalancesMetrics.checkbox,
-                              height: BalancesMetrics.checkbox,
-                              decoration: BoxDecoration(
-                                color: checked
-                                    ? tokens.accent
-                                    : tokens.background,
-                                borderRadius: BorderRadius.circular(
-                                  BalancesMetrics.checkboxRadius,
-                                ),
-                                border: Border.all(
-                                  color: checked
-                                      ? tokens.accent
-                                      : tokens.outlineMuted,
-                                  width: BalancesMetrics.focusBorder,
-                                ),
-                              ),
-                              child: AnimatedOpacity(
-                                duration: fade,
-                                opacity: checked ? 1 : 0,
-                                child: Icon(
-                                  Icons.check,
-                                  size: BalancesMetrics.checkIcon,
-                                  color: tokens.onAccent,
-                                ),
-                              ),
-                            ),
+                            FbuCheckbox(checked: checked, duration: fade),
                             SizedBox(width: tokens.space2),
                             Expanded(
                               child: Column(
