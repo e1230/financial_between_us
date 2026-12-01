@@ -37,6 +37,7 @@ final class EventPersonRow {
   const EventPersonRow({
     required this.uid,
     required this.share,
+    this.units = 1,
     required this.remaining,
     required this.owesTo,
     this.rejected = false,
@@ -49,6 +50,9 @@ final class EventPersonRow {
 
   /// Their share of the bill, or `null` when they did not take part.
   final int? share;
+
+  /// Parts of the bill that are theirs (1 when they did not take part).
+  final int units;
 
   /// Whole pesos they still owe in this event.
   final int remaining;
@@ -135,6 +139,7 @@ final class EventProgress {
           if (s.debt.debtorUid == uid) s,
       ];
       final share = event.shareOf(uid);
+      final units = event.unitsOf(uid);
       if (mine.isEmpty) {
         final theirRejected = rejected.where((d) => d.debtorUid == uid);
         if (theirRejected.isNotEmpty) {
@@ -142,6 +147,7 @@ final class EventProgress {
             EventPersonRow(
               uid: uid,
               share: share,
+              units: units,
               remaining: theirRejected.fold(0, (sum, d) => sum + d.amount),
               owesTo: const {},
               rejected: true,
@@ -152,6 +158,7 @@ final class EventProgress {
             EventPersonRow(
               uid: uid,
               share: share,
+              units: units,
               remaining: 0,
               owesTo: const {},
               paidTheBill: true,
@@ -176,6 +183,7 @@ final class EventProgress {
       final row = EventPersonRow(
         uid: uid,
         share: share,
+        units: units,
         remaining: remaining,
         owesTo: sortedOwesTo,
         paidTheBill: event.isPayer(uid),

@@ -37,6 +37,7 @@ final class EventDraft {
     this.checked = const [],
     this.fixed = const {},
     this.notes = const {},
+    this.units = const {},
     this.photos = const [],
     this.guests = const [],
   });
@@ -59,6 +60,10 @@ final class EventDraft {
         if (p.fixed) p.uid: p.share,
     },
     notes: {for (final p in event.participants) p.uid: ?p.note},
+    units: {
+      for (final p in event.participants)
+        if (p.units > 1 && !p.fixed) p.uid: p.units,
+    },
     photos: [for (final p in event.photos) PhotoDraft.of(p)],
     guests: [
       for (final p in event.guests)
@@ -94,6 +99,10 @@ final class EventDraft {
   /// Notes of the shares set by hand, by uid.
   final Map<String, String> notes;
 
+  /// Parts of the bill of each participant without a share set by hand
+  /// (only those above 1), by uid.
+  final Map<String, int> units;
+
   /// The photos, the cover first, with the prices marked on them.
   final List<PhotoDraft> photos;
 
@@ -123,6 +132,7 @@ final class EventDraft {
     checked: [...checked]..remove(uid),
     fixed: {...fixed}..remove(uid),
     notes: {...notes}..remove(uid),
+    units: {...units}..remove(uid),
   );
 
   /// Whole pesos marked on the photos per person.
@@ -147,7 +157,12 @@ final class EventDraft {
 
   bool isChecked(String uid) => checked.contains(uid);
 
-  bool get hasFixed => fixed.keys.any(checked.contains);
+  /// Parts of [uid] (1 by default).
+  int unitsOf(String uid) => units[uid] ?? 1;
+
+  /// Somebody checked has a share set by hand or more than one part.
+  bool get hasCustomShares =>
+      fixed.keys.any(checked.contains) || units.keys.any(checked.contains);
 
   /// The shares, with participants in the order of [members].
   EventSplit split(List<String> members) => EventSplitter.split(
@@ -158,7 +173,12 @@ final class EventDraft {
         ...members.where(checked.contains),
         ...checked.where((uid) => !members.contains(uid)),
       ])
-        SplitParticipant(uid: uid, fixedShare: fixed[uid], note: notes[uid]),
+        SplitParticipant(
+          uid: uid,
+          fixedShare: fixed[uid],
+          note: notes[uid],
+          units: unitsOf(uid),
+        ),
     ],
     consumed: consumed,
   );
@@ -188,6 +208,7 @@ final class EventDraft {
     List<String>? checked,
     Map<String, int>? fixed,
     Map<String, String>? notes,
+    Map<String, int>? units,
     List<PhotoDraft>? photos,
     List<DraftGuest>? guests,
   }) => EventDraft(
@@ -200,6 +221,7 @@ final class EventDraft {
     checked: checked ?? this.checked,
     fixed: fixed ?? this.fixed,
     notes: notes ?? this.notes,
+    units: units ?? this.units,
     photos: photos ?? this.photos,
     guests: guests ?? this.guests,
   );
@@ -225,6 +247,7 @@ final class EventDraft {
           checked: [...checked]..remove(uid),
           fixed: {...fixed}..remove(uid),
           notes: {...notes}..remove(uid),
+          units: {...units}..remove(uid),
         )
       : copyWith(checked: [...checked, uid]);
 
@@ -234,14 +257,28 @@ final class EventDraft {
     final trimmed = note?.trim() ?? '';
     return copyWith(
       fixed: share == null ? ({...fixed}..remove(uid)) : {...fixed, uid: share},
+      // A share set by hand wins over the parts.
+      units: share == null ? units : ({...units}..remove(uid)),
       notes: share == null || trimmed.isEmpty
           ? ({...notes}..remove(uid))
           : {...notes, uid: trimmed},
     );
   }
 
-  /// "Partes iguales": drops every share set by hand.
-  EventDraft equalShares() => copyWith(fixed: const {}, notes: const {});
+  /// Sets the parts of [uid], from 1 to [EventsMetrics.unitsMax] (1 is the
+  /// default and is not stored).
+  EventDraft withUnits(String uid, int value) {
+    final clamped = value.clamp(1, EventsMetrics.unitsMax);
+    return copyWith(
+      units: clamped == 1
+          ? ({...units}..remove(uid))
+          : {...units, uid: clamped},
+    );
+  }
+
+  /// "Partes iguales": drops every share set by hand and every extra part.
+  EventDraft equalShares() =>
+      copyWith(fixed: const {}, notes: const {}, units: const {});
 
   /// The event this draft describes.
   GroupEvent toEvent({

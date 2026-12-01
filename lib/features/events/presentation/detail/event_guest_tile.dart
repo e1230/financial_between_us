@@ -56,7 +56,12 @@ class EventGuestTile extends ConsumerWidget {
                         style: styles.rowTitle,
                       ),
                       Text(
-                        '${EventsStrings.guest} · ${EventsStrings.guestShareNote}',
+                        [
+                          EventsStrings.guest,
+                          if (guest.units > 1)
+                            EventsStrings.unitsCount(guest.units),
+                          EventsStrings.guestShareNote,
+                        ].join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: styles.rowDetail,

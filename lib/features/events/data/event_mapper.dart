@@ -19,13 +19,15 @@ abstract final class EventFields {
   /// `[{uid, amount}]`.
   static const String payers = 'payers';
 
-  /// `[{uid, share, fixed, note?, name?, color?}]`; `name` and `color`
+  /// `[{uid, share, fixed, units?, note?, name?, color?}]`; `units` only when
+  /// above 1 and not fixed; `name` and `color`
   /// (`#RRGGBB`) only for a guest (a contact of the author).
   static const String participants = 'participants';
   static const String uid = 'uid';
   static const String amount = 'amount';
   static const String share = 'share';
   static const String fixed = 'fixed';
+  static const String units = 'units';
   static const String note = 'note';
   static const String guestName = 'name';
   static const String guestColor = 'color';
@@ -104,6 +106,10 @@ abstract final class EventMapper {
               uid: item[EventFields.uid] as String,
               share: item[EventFields.share] as int,
               fixed: item[EventFields.fixed] == true,
+              units: switch (item[EventFields.units]) {
+                final int value when value >= 1 => value,
+                _ => 1,
+              },
               note: item[EventFields.note] as String?,
               name: item[EventFields.guestName] as String?,
               colorValue: AccentColor.fromHex(
@@ -147,6 +153,7 @@ abstract final class EventMapper {
           EventFields.uid: p.uid,
           EventFields.share: p.share,
           EventFields.fixed: p.fixed,
+          if (p.units > 1 && !p.fixed) EventFields.units: p.units,
           EventFields.note: ?p.note,
           EventFields.guestName: ?p.name,
           if (p.colorValue case final color? when p.isGuest)

@@ -126,12 +126,18 @@ abstract final class EventsStrings {
     required bool checked,
     required int? share,
     required bool edited,
+    int units = 1,
   }) => [
     name,
     if (!checked) 'no participa',
+    if (checked && units > 1) unitsCount(units),
     if (checked && share != null) 'parte de ${_m(share)}',
     if (edited) 'editada',
   ].join(', ');
+  static String unitsLabel(int count) => '×$count';
+  static String unitsOf(String name, int count) => 'Partes de $name: $count';
+  static String unitsCount(int count) =>
+      count == 1 ? '1 parte' : '$count partes';
   static String editShareOf(String name) => 'Editar la parte de $name';
 
   static const String fixedExceedTotal =

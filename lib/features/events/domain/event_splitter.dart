@@ -1,17 +1,29 @@
 import 'group_event.dart';
 
 /// A participant as the form has them: with a share set by hand
-/// ([fixedShare]) or splitting the rest equally.
+/// ([fixedShare]) or splitting the rest by parts ([units]).
 final class SplitParticipant {
-  const SplitParticipant({required this.uid, this.fixedShare, this.note});
+  const SplitParticipant({
+    required this.uid,
+    this.fixedShare,
+    this.note,
+    this.units = 1,
+  });
 
   final String uid;
+
+  /// How many parts of the bill are theirs (at least 1); only counts
+  /// without a [fixedShare].
+  final int units;
 
   /// Whole pesos, or `null` to take an equal part of the rest.
   final int? fixedShare;
   final String? note;
 
   bool get isFixed => fixedShare != null;
+
+  /// [units] normalized to at least 1.
+  int get safeUnits => units < 1 ? 1 : units;
 }
 
 /// Why a split cannot be saved yet.
@@ -81,7 +93,7 @@ final class EventSplit {
   /// Empty when the event can be saved.
   final List<SplitIssue> issues;
 
-  /// The equal part of each participant without a fixed share, before the
+  /// The value of one part (a person with `units: 2` takes two), before the
   /// rounding leftover ("partes de $ 32.000"); 0 when there are none.
   final int equalShare;
 
@@ -124,12 +136,13 @@ final class EventDebt {
 /// Firebase.
 abstract final class EventSplitter {
   /// Shares of [participants] for a bill of [total] paid by [payers]:
-  /// fixed shares stay as they are and the rest is split equally among the
-  /// others (`floor(rest / n)` each).
+  /// fixed shares stay as they are and the rest is split in equal parts
+  /// among the others: each takes [SplitParticipant.units] parts of
+  /// `floor(rest / parts)` pesos (one part each by default).
   ///
-  /// The leftover of that division (less than n pesos) goes to the first
-  /// payer who takes part without a fixed share; when there is none, to the
-  /// first participant without a fixed share.
+  /// The leftover of that division (less than one peso per part) goes to
+  /// the first payer who takes part without a fixed share; when there is
+  /// none, to the first participant without a fixed share.
   // DECISIÓN: with several payers the leftover goes to the first one that
   // takes part (the order of "¿Quién pagó?"); a fixed share never changes,
   // so the leftover skips payers whose share is fixed.
@@ -138,9 +151,9 @@ abstract final class EventSplitter {
   /// participant without a fixed share pays what they consumed plus part of
   /// the rest (tip, shared dishes, taxes): in proportion to what they
   /// consumed when everybody has marks; otherwise the rest is first split in
-  /// equal parts per person, people without marks pay their part and the
-  /// part of the people with marks is split among them in proportion to
-  /// what they consumed.
+  /// equal parts, people without marks pay their parts and the parts of the
+  /// people with marks are split among them in proportion to what they
+  /// consumed.
   // DECISIÓN: "proporcional a lo marcado" with people who have no boxes
   // (someone who only shared the bread) needs an equal part for them; the
   // rest of the leftover follows consumption, like a tip.
@@ -167,6 +180,12 @@ abstract final class EventSplitter {
       return value < 0 ? 0 : value;
     }
 
+    final unitsOf = {
+      for (final p in participants)
+        if (!p.isFixed) p.uid: p.safeUnits,
+    };
+    final freeUnits = unitsOf.values.fold(0, (sum, u) => sum + u);
+
     final consumedSum = free.fold(0, (sum, uid) => sum + consumedOf(uid));
     final rest = safeTotal - fixedSum - consumedSum;
     final leftoverTo = free.isEmpty
@@ -189,19 +208,23 @@ abstract final class EventSplitter {
           issues.add(SplitSharesMissing(rest));
         }
       } else if (consumedSum == 0) {
-        equal = rest ~/ free.length;
+        equal = rest ~/ freeUnits;
         for (final uid in free) {
-          parts[uid] = equal;
+          parts[uid] = equal * unitsOf[uid]!;
         }
-        parts[leftoverTo!] = parts[leftoverTo]! + rest - equal * free.length;
+        parts[leftoverTo!] = parts[leftoverTo]! + rest - equal * freeUnits;
       } else {
-        // Weights over a common denominator (people × consumed): someone
-        // without marks weighs `consumedSum`, someone with marks
-        // `marked × consumed`; they add up to `people × consumedSum`.
-        final marked = free.where((uid) => consumedOf(uid) > 0).length;
+        // Weights over a common denominator (parts × consumed): someone
+        // without marks weighs `units × consumedSum`, someone with marks
+        // `markedUnits × consumed`; they add up to `parts × consumedSum`.
+        final markedUnits = free
+            .where((uid) => consumedOf(uid) > 0)
+            .fold(0, (sum, uid) => sum + unitsOf[uid]!);
         final weights = [
           for (final uid in free)
-            consumedOf(uid) == 0 ? consumedSum : marked * consumedOf(uid),
+            consumedOf(uid) == 0
+                ? unitsOf[uid]! * consumedSum
+                : markedUnits * consumedOf(uid),
         ];
         final split = _largestRemainder(
           rest,
@@ -219,6 +242,7 @@ abstract final class EventSplitter {
           uid: p.uid,
           share: p.fixedShare ?? parts[p.uid] ?? 0,
           fixed: p.isFixed,
+          units: p.isFixed ? 1 : p.safeUnits,
           note: p.isFixed ? _clean(p.note) : null,
         ),
     ];

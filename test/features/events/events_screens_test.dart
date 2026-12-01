@@ -313,6 +313,52 @@ void main() {
       expect(find.text('Editado'), findsNothing);
     });
 
+    testWidgets('"+" gives a person a second part', (tester) async {
+      await _pump(tester, location: AppRoutes.newEvent);
+      await fill(tester);
+      await tapAndSettle(tester, find.text('Marcar todos'));
+      // 180.000 / 9 people = 20.000 each.
+      expect(find.text(r'$ 20.000'), findsNWidgets(9));
+      expect(find.byIcon(Icons.add), findsNWidgets(9));
+
+      await tapAndSettle(tester, find.byIcon(Icons.add).at(1));
+      // 10 parts of 18.000: one person with 36.000, the other 8 with 18.000.
+      expect(find.text('×2'), findsOneWidget);
+      expect(find.text(r'$ 36.000'), findsOneWidget);
+      expect(find.text(r'$ 18.000'), findsNWidgets(8));
+      expect(find.text('Partes iguales'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byIcon(Icons.remove).at(1));
+      expect(find.text(r'$ 20.000'), findsNWidgets(9));
+
+      await tapAndSettle(tester, find.byIcon(Icons.add).at(1));
+      await tapAndSettle(tester, find.text('Partes iguales'));
+      expect(find.text('×2'), findsNothing);
+      expect(find.text(r'$ 20.000'), findsNWidgets(9));
+    });
+
+    testWidgets('a share set by hand has no stepper', (tester) async {
+      await _pump(tester, location: AppRoutes.newEvent);
+      await fill(tester);
+      await tapAndSettle(tester, find.text('Marcar todos'));
+      await tapAndSettle(
+        tester,
+        find.bySemanticsLabel('Editar la parte de Juliana Pardo'),
+      );
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(TextField),
+            )
+            .first,
+        '20000',
+      );
+      await tapAndSettle(tester, find.text('Guardar'));
+      expect(find.byIcon(Icons.add), findsNWidgets(8));
+      expect(find.byIcon(Icons.remove), findsNWidgets(8));
+    });
+
     testWidgets('no overflow at 130 % text on 360×640', (tester) async {
       await _pump(
         tester,

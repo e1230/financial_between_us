@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 List<SplitParticipant> _people(
   List<String> uids, {
   Map<String, int> fixed = const {},
+  Map<String, int> units = const {},
 }) => [
-  for (final uid in uids) SplitParticipant(uid: uid, fixedShare: fixed[uid]),
+  for (final uid in uids)
+    SplitParticipant(uid: uid, fixedShare: fixed[uid], units: units[uid] ?? 1),
 ];
 
 Map<String, int> _shares(EventSplit split) => {
@@ -177,6 +179,98 @@ void main() {
         split.issues.single,
         isA<SplitPayersMismatch>().having((i) => i.difference, 'diff', -20000),
       );
+    });
+  });
+
+  group('EventSplitter.split with parts', () {
+    test('one person with two parts takes double', () {
+      final split = EventSplitter.split(
+        total: 60000,
+        payers: const [EventPayer(uid: me, amount: 60000)],
+        participants: _people([me, 'a', 'b', 'c', 'd'], units: {'a': 2}),
+      );
+      expect(split.isValid, isTrue);
+      expect(split.equalShare, 10000);
+      expect(_shares(split), {
+        me: 10000,
+        'a': 20000,
+        'b': 10000,
+        'c': 10000,
+        'd': 10000,
+      });
+      expect(split.participants[1].units, 2);
+      expect(split.participants[0].units, 1);
+    });
+
+    test('the leftover of the division goes to the payer', () {
+      final split = EventSplitter.split(
+        total: 100001,
+        payers: const [EventPayer(uid: me, amount: 100001)],
+        participants: _people([me, 'a', 'b', 'c', 'd'], units: {'a': 2}),
+      );
+      // 100.001 / 6 parts = 16.666, leftover 5.
+      expect(split.equalShare, 16666);
+      expect(_shares(split), {
+        me: 16671,
+        'a': 33332,
+        'b': 16666,
+        'c': 16666,
+        'd': 16666,
+      });
+      expect(_sum(_shares(split).values), 100001);
+    });
+
+    test('a fixed share wins over the parts and its units come out as 1', () {
+      final split = EventSplitter.split(
+        total: 100000,
+        payers: const [EventPayer(uid: me, amount: 100000)],
+        participants: _people(
+          [me, 'a', 'b'],
+          fixed: {'a': 20000},
+          units: {'a': 3, 'b': 2},
+        ),
+      );
+      // Rest 80.000 in 3 parts (me 1, b 2): 26.666 each, leftover 2 to me.
+      expect(_shares(split), {me: 26668, 'a': 20000, 'b': 53332});
+      expect(split.participants[1].units, 1);
+      expect(split.participants[2].units, 2);
+    });
+
+    test('with marks: someone without boxes with two parts pays double', () {
+      final split = EventSplitter.split(
+        total: 90000,
+        payers: const [EventPayer(uid: me, amount: 90000)],
+        participants: _people([me, 'juli', 'nico'], units: {'nico': 2}),
+        consumed: const {'juli': 30000},
+      );
+      // Rest 60.000 over 4 parts: 15.000 each; juli adds what she marked.
+      expect(_shares(split), {me: 15000, 'juli': 45000, 'nico': 30000});
+    });
+
+    test('with marks: parts of the people with boxes share what is left', () {
+      final split = EventSplitter.split(
+        total: 100000,
+        payers: const [EventPayer(uid: me, amount: 100000)],
+        participants: _people([me, 'juli'], units: {'juli': 2}),
+        consumed: const {'me': 20000, 'juli': 40000},
+      );
+      // Rest 40.000 in proportion to what each consumed.
+      expect(_shares(split), {me: 33333, 'juli': 66667});
+    });
+
+    test('a person with two parts owes double', () {
+      final split = EventSplitter.split(
+        total: 60000,
+        payers: const [EventPayer(uid: me, amount: 60000)],
+        participants: _people([me, 'a', 'b', 'c', 'd'], units: {'a': 2}),
+      );
+      final debts = EventSplitter.debtsOf(
+        total: 60000,
+        payers: const [EventPayer(uid: me, amount: 60000)],
+        participants: split.participants,
+      );
+      expect(debts.firstWhere((d) => d.debtorUid == 'a').amount, 20000);
+      expect(debts.firstWhere((d) => d.debtorUid == 'b').amount, 10000);
     });
   });
 

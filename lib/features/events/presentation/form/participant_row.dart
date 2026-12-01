@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/user_palette.dart';
 import '../../../../core/widgets/fbu_checkbox.dart';
 import '../../../balances/presentation/balances_format.dart';
 import '../../../balances/presentation/widgets/person_avatar.dart';
@@ -11,11 +10,15 @@ import '../event_guests.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
+import 'participant_sub.dart';
 import 'share_button.dart';
+import 'units_stepper.dart';
 
 /// A member in "PARTICIPANTES": the checkbox, the avatar, the name ("Tú"),
 /// "@usuario" (or "tu parte", or "Editado" and the note) and their share,
 /// which counts to its new value and opens the sheet to set it by hand.
+/// Checked and without a share set by hand, a [UnitsStepper] under the name
+/// sets how many parts of the bill are theirs.
 /// Unchecked, the row is dimmed and shows "—". A guest (a person without
 /// an account, from `EventGuestsScope`) says "Persona externa"; unchecking
 /// them removes them.
@@ -30,6 +33,8 @@ class ParticipantRow extends ConsumerWidget {
     required this.note,
     required this.onToggle,
     required this.onEditShare,
+    this.units = 1,
+    this.onUnitsChanged,
     this.marks = 0,
     this.consumed = 0,
   });
@@ -47,10 +52,14 @@ class ParticipantRow extends ConsumerWidget {
   final VoidCallback? onToggle;
   final VoidCallback? onEditShare;
 
+  /// Parts of the bill that are theirs, and how to change them (the stepper
+  /// shows only while checked and without a share set by hand).
+  final int units;
+  final ValueChanged<int>? onUnitsChanged;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
-    final palette = context.userPalette;
     final styles = EventsTextStyles.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final fade = reduceMotion
@@ -62,57 +71,6 @@ class ParticipantRow extends ConsumerWidget {
     final name = isMe ? EventsStrings.you : PersonNames.full(profile);
     final nickname = PersonNames.nickname(profile);
     final edited = checked && fixed;
-
-    final Widget sub = edited
-        ? Row(
-            children: [
-              Flexible(
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: palette.userTint,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: EventsMetrics.editedChipPaddingH,
-                      vertical: EventsMetrics.editedChipPaddingV,
-                    ),
-                    child: Text(
-                      EventsStrings.edited,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: styles.chip.copyWith(color: palette.userSoft),
-                    ),
-                  ),
-                ),
-              ),
-              if (note case final text?) ...[
-                SizedBox(width: tokens.space1),
-                Flexible(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: styles.caption,
-                  ),
-                ),
-              ],
-            ],
-          )
-        : Text(
-            marks > 0
-                ? EventsStrings.marksOnPhotos(marks, consumed)
-                : isMe
-                ? EventsStrings.yourShare
-                : isGuest
-                ? EventsStrings.guest
-                : nickname.isEmpty
-                ? ''
-                : EventsStrings.handle(nickname),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: styles.caption,
-          );
 
     final Widget amount = checked
         ? ShareButton(
@@ -128,7 +86,7 @@ class ParticipantRow extends ConsumerWidget {
             ),
           );
 
-    return ConstrainedBox(
+    final row = ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: EventsMetrics.participantMinHeight,
       ),
@@ -143,6 +101,7 @@ class ParticipantRow extends ConsumerWidget {
                   checked: checked,
                   share: checked ? share : null,
                   edited: edited,
+                  units: edited ? 1 : units,
                 ),
                 if (isGuest) EventsStrings.guest,
               ].join(', '),
@@ -186,9 +145,15 @@ class ParticipantRow extends ConsumerWidget {
                               ),
                               AnimatedSwitcher(
                                 duration: fade,
-                                child: KeyedSubtree(
+                                child: ParticipantSub(
                                   key: ValueKey(edited),
-                                  child: sub,
+                                  edited: edited,
+                                  note: note,
+                                  marks: marks,
+                                  consumed: consumed,
+                                  isMe: isMe,
+                                  isGuest: isGuest,
+                                  nickname: nickname,
                                 ),
                               ),
                             ],
@@ -207,6 +172,35 @@ class ParticipantRow extends ConsumerWidget {
             child: amount,
           ),
           SizedBox(width: tokens.space2),
+        ],
+      ),
+    );
+
+    // The stepper goes under the name: beside the share there is no room at
+    // 360 dp. Aligned with the name and the divider.
+    return AnimatedSize(
+      duration: reduceMotion ? Duration.zero : EventsMetrics.editedFade,
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          if (checked && !fixed)
+            Padding(
+              padding: EdgeInsets.only(
+                left: EventsMetrics.unitsInset,
+                bottom: tokens.space1,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: UnitsStepper(
+                  units: units,
+                  name: name,
+                  onChanged: onUnitsChanged,
+                ),
+              ),
+            ),
         ],
       ),
     );

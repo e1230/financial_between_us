@@ -50,7 +50,7 @@ class ParticipantsSection extends StatelessWidget {
     final checkedCount = membersChecked + guests.length;
     final String? link;
     final VoidCallback? onLink;
-    if (draft.hasFixed) {
+    if (draft.hasCustomShares) {
       link = EventsStrings.equalShares;
       onLink = () => onChanged(draft.equalShares());
     } else if (membersChecked < members.length) {
@@ -110,6 +110,10 @@ class ParticipantsSection extends StatelessWidget {
                   share: split.shareOf(people[i]) ?? 0,
                   fixed: draft.fixed.containsKey(people[i]),
                   note: draft.notes[people[i]],
+                  units: draft.unitsOf(people[i]),
+                  onUnitsChanged: enabled
+                      ? (value) => onChanged(draft.withUnits(people[i], value))
+                      : null,
                   marks: draft.marksCount[people[i]] ?? 0,
                   consumed: draft.consumed[people[i]] ?? 0,
                   onToggle: enabled

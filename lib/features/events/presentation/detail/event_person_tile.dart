@@ -50,6 +50,7 @@ class EventPersonTile extends ConsumerWidget {
       final payment = row.lastPayment;
       detail = [
         ?handle,
+        if (row.units > 1) EventsStrings.unitsCount(row.units),
         if (payment != null) eventDate(payment.date),
         if (payment?.account case final account?) account.type.label,
         if (payment == null && row.offset) EventsStrings.offset,
@@ -72,6 +73,7 @@ class EventPersonTile extends ConsumerWidget {
         ?handle,
         if (row.share case final share? when !isMe)
           EventsStrings.theirShare(share),
+        if (row.units > 1) EventsStrings.unitsCount(row.units),
       ].join(' · ');
     }
 

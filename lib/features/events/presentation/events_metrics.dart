@@ -98,6 +98,14 @@ abstract final class EventsMetrics {
   static const double participantNameSize = 15;
   static const double participantNameLineHeight = 20;
   static const double checkboxBorder = 2;
+  static const int unitsMax = 9;
+  static const double unitsIcon = 18;
+  static const double unitsValueWidth = 28;
+  // The stepper goes under the name (there is no room beside the share at
+  // 360 dp); its buttons are smaller than [touchTarget] to keep the row low.
+  static const double unitsButton = 40;
+  static const double unitsInset =
+      participantDividerInset - (unitsButton - unitsIcon) / 2;
   static const double amountButtonHeight = 36;
   static const double amountButtonPaddingH = 10;
   static const double amountButtonRadius = 8;

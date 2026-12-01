@@ -32,6 +32,10 @@ abstract class EventParticipant with _$EventParticipant {
     /// The share was set by hand ("Editado"); the rest is split equally.
     @Default(false) bool fixed,
 
+    /// Parts of the bill that are theirs (at least 1); only counts without
+    /// a [fixed] share.
+    @Default(1) int units,
+
     /// Short note of a fixed share ("sin carne").
     String? note,
 
@@ -173,6 +177,10 @@ abstract class GroupEvent with _$GroupEvent {
   /// The share of [uid], or `null` when they did not take part.
   int? shareOf(String uid) =>
       participants.where((p) => p.uid == uid).firstOrNull?.share;
+
+  /// The parts of [uid] (1 when they did not take part).
+  int unitsOf(String uid) =>
+      participants.where((p) => p.uid == uid).firstOrNull?.units ?? 1;
 
   bool isPayer(String uid) => payers.any((p) => p.uid == uid);
 
