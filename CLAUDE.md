@@ -183,3 +183,4 @@ cd workers/notifications && npm test && npm run typecheck  # Worker de notificac
 - Nunca incluir secretos, claves ni datos reales de los amigos en el código o en los commits.
 - Codigo en inglés
 - Respuestas en chat en español
+- **Plan mode → implementación con Sonnet.** En plan mode, el razonamiento y el plan se hacen con el modelo y el esfuerzo configurados en la sesión. Al aprobarse el plan, el código **no** lo escribe la sesión principal: se lanza el agente `implementer` (`.claude/agents/implementer.md`: `model: sonnet`, que siempre apunta al Sonnet más reciente, y `effort: high`) con el plan completo y el contexto necesario. La sesión principal revisa su reporte, verifica que `flutter analyze` y `flutter test` pasen y le responde al usuario. Esto aplica siempre, salvo que el prompt indique otra cosa (otro modelo, otro esfuerzo o implementar directamente).
