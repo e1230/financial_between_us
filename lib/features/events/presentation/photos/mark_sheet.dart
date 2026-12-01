@@ -7,7 +7,7 @@ import '../../../balances/presentation/sheets/amount_field.dart';
 import '../../../balances/presentation/sheets/balances_sheet.dart';
 import '../../../balances/presentation/widgets/pill_choice.dart';
 import '../../../balances/presentation/widgets/section_label.dart';
-import '../event_labels.dart';
+import '../event_guests.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
@@ -29,13 +29,16 @@ Future<MarkEdit?> showMarkSheet(
   String? notice,
 }) => showBalancesSheet<MarkEdit>(
   context: context,
-  builder: (_) => _MarkSheet(
-    title: title,
-    uid: uid,
-    amount: amount,
-    members: members,
-    me: me,
-    notice: notice,
+  builder: (_) => EventGuestsScope.carry(
+    context,
+    _MarkSheet(
+      title: title,
+      uid: uid,
+      amount: amount,
+      members: members,
+      me: me,
+      notice: notice,
+    ),
   ),
 );
 
@@ -139,7 +142,7 @@ class _MarkSheetState extends ConsumerState<_MarkSheet> {
           children: [
             for (final uid in widget.members)
               PillChoice(
-                label: firstNameOf(ref, uid, me: widget.me),
+                label: eventFirstNameOf(context, ref, uid, me: widget.me),
                 selected: uid == _uid,
                 onTap: () => setState(() => _uid = uid),
               ),

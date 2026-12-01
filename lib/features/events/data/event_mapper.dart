@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/utils/accent_color.dart';
 import '../../balances/domain/ledger_movement.dart';
 import '../../groups/data/group_mapper.dart' show AuditLogFields;
 import '../domain/event_splitter.dart';
@@ -18,15 +19,19 @@ abstract final class EventFields {
   /// `[{uid, amount}]`.
   static const String payers = 'payers';
 
-  /// `[{uid, share, fixed, note?}]`.
+  /// `[{uid, share, fixed, note?, name?, color?}]`; `name` and `color`
+  /// (`#RRGGBB`) only for a guest (a contact of the author).
   static const String participants = 'participants';
   static const String uid = 'uid';
   static const String amount = 'amount';
   static const String share = 'share';
   static const String fixed = 'fixed';
   static const String note = 'note';
+  static const String guestName = 'name';
+  static const String guestColor = 'color';
 
-  /// Payers and participants, for `array-contains` queries.
+  /// Payers and participants with an account, for `array-contains`
+  /// queries.
   static const String memberUids = 'memberUids';
 
   /// `[{url, width, height, bytes, label?}]`, at most 4.
@@ -100,6 +105,10 @@ abstract final class EventMapper {
               share: item[EventFields.share] as int,
               fixed: item[EventFields.fixed] == true,
               note: item[EventFields.note] as String?,
+              name: item[EventFields.guestName] as String?,
+              colorValue: AccentColor.fromHex(
+                item[EventFields.guestColor] as String?,
+              ),
             ),
       ],
       photos: [
@@ -139,6 +148,9 @@ abstract final class EventMapper {
           EventFields.share: p.share,
           EventFields.fixed: p.fixed,
           EventFields.note: ?p.note,
+          EventFields.guestName: ?p.name,
+          if (p.colorValue case final color? when p.isGuest)
+            EventFields.guestColor: AccentColor.toHex(color),
         },
     ],
     EventFields.memberUids: event.memberUids,

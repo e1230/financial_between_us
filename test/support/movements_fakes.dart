@@ -251,13 +251,25 @@ class FakeReceiptUploader implements ReceiptUploader {
   }) async {
     if (fail) throw const MovementAttachmentFailure();
     uploads.add('$groupId:$filePath');
-    return const MovementAttachment(
-      url: 'https://example.com/recibo.jpg',
-      width: 1200,
-      height: 1600,
-      bytes: 240 * 1024,
-    );
+    return _uploaded;
   }
+
+  @override
+  Future<MovementAttachment> uploadForContacts(
+    String filePath, {
+    required String uid,
+  }) async {
+    if (fail) throw const MovementAttachmentFailure();
+    uploads.add('contacts/$uid:$filePath');
+    return _uploaded;
+  }
+
+  static const MovementAttachment _uploaded = MovementAttachment(
+    url: 'https://example.com/recibo.jpg',
+    width: 1200,
+    height: 1600,
+    bytes: 240 * 1024,
+  );
 }
 
 // --- Data of the design captures (section 11.2 of the handoff) -----------

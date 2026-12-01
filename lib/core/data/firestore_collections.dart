@@ -44,8 +44,16 @@ abstract final class FirestoreCollections {
   /// them.
   static const String paymentAccounts = 'paymentAccounts';
 
+  /// `users/{uid}/contacts/{contactId}`: people without an account the
+  /// user keeps debts with. Only the owner reads and writes them.
+  static const String contacts = 'contacts';
+
+  /// `users/{uid}/contactMovements/{movementId}`: debts and payments with
+  /// the user's contacts (private, never notified). Only the owner.
+  static const String contactMovements = 'contactMovements';
+
   /// `users/{uid}/auditLog/{logId}`: write-only log of the user's own
-  /// changes (payment accounts).
+  /// changes (payment accounts, contacts and their movements).
   static const String userAuditLog = 'auditLog';
 
   /// `userGroups/{uid}` → `{groupIds}`: groups where the user is an active

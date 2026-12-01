@@ -59,6 +59,13 @@ class AvatarMenuScreen extends ConsumerWidget {
         ),
         divider,
         MenuOptionTile(
+          icon: Icons.person_add_alt_1_outlined,
+          title: HomeStrings.menuContacts,
+          description: HomeStrings.menuContactsText,
+          onTap: () => context.push(AppRoutes.contacts),
+        ),
+        divider,
+        MenuOptionTile(
           icon: Icons.calendar_today_outlined,
           title: HomeStrings.menuEvents,
           description: HomeStrings.menuEventsText,

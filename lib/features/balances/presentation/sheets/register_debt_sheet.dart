@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/fbu_primary_button.dart';
 import '../../../auth/presentation/widgets/fbu_text_field.dart';
+import '../../../contacts/domain/contact_party.dart';
 import '../../data/balances_providers.dart';
 import '../../data/receipt_picker.dart';
 import '../../../events/domain/group_event.dart';
@@ -31,6 +32,11 @@ final class DebtGroupOption {
 
 /// Opens "Registrar deuda" with [otherUid]. [groups] are the groups both
 /// share (the first is the default). Completes with the new debt's id.
+///
+/// With a contact ([ContactParty]) the debt goes to the private contacts
+/// ledger: there are no groups to choose (see [contactDebtGroups]) nor
+/// events to pick, but [initialEvent] (the outing they went to) is kept,
+/// with [initialAmount] and its name as the concept.
 Future<String?> showRegisterDebtSheet(
   BuildContext context, {
   required String me,
@@ -38,6 +44,8 @@ Future<String?> showRegisterDebtSheet(
   required String otherFullName,
   required String otherFirstName,
   required List<DebtGroupOption> groups,
+  int? initialAmount,
+  GroupEvent? initialEvent,
 }) => showBalancesSheet<String>(
   context: context,
   builder: (_) => RegisterDebtSheet(
@@ -46,8 +54,15 @@ Future<String?> showRegisterDebtSheet(
     otherFullName: otherFullName,
     otherFirstName: otherFirstName,
     groups: groups,
+    initialAmount: initialAmount,
+    initialEvent: initialEvent,
   ),
 );
+
+/// The only "group" of a debt with a contact: their private ledger.
+const List<DebtGroupOption> contactDebtGroups = [
+  DebtGroupOption(id: ContactLedger.id, name: ''),
+];
 
 /// "Registrar deuda": who owes whom, the amount, the concept, an optional
 /// event (without one it is a direct debt), the date and an optional image.
@@ -60,6 +75,8 @@ class RegisterDebtSheet extends ConsumerStatefulWidget {
     required this.otherFullName,
     required this.otherFirstName,
     required this.groups,
+    this.initialAmount,
+    this.initialEvent,
   });
 
   final String me;
@@ -67,6 +84,12 @@ class RegisterDebtSheet extends ConsumerStatefulWidget {
   final String otherFullName;
   final String otherFirstName;
   final List<DebtGroupOption> groups;
+
+  /// Whole pesos to start with (they owe the user).
+  final int? initialAmount;
+
+  /// The event the debt starts linked to; its name is the concept.
+  final GroupEvent? initialEvent;
 
   @override
   ConsumerState<RegisterDebtSheet> createState() => _RegisterDebtSheetState();
@@ -80,12 +103,25 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
   bool _theyOweMe = true;
   int? _value;
   late String _groupId = widget.groups.first.id;
-  GroupEvent? _event;
+  late GroupEvent? _event = widget.initialEvent;
   DateTime _date = DateTime.now();
   PickedReceipt? _receipt;
   bool _showErrors = false;
   bool _busy = false;
   String? _error;
+
+  bool get _isContact => ContactParty.isContact(widget.otherUid);
+
+  @override
+  void initState() {
+    super.initState();
+    final amount = widget.initialAmount;
+    if (amount != null && amount > 0) {
+      _value = amount;
+      _amount.text = PesosInputFormatter.format(amount);
+    }
+    if (widget.initialEvent case final event?) _concept.text = event.name;
+  }
 
   @override
   void dispose() {
@@ -313,13 +349,17 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
             ],
           ),
         ],
-        SizedBox(height: tokens.space2),
-        readOnlyField(
-          label: BalancesStrings.eventOptional,
-          value: _event?.name ?? BalancesStrings.noEvent,
-          icon: Icons.chevron_right,
-          onTap: _pickEvent,
-        ),
+        // A contact is not in the group: their debts are never part of an
+        // event's balance.
+        if (!_isContact) ...[
+          SizedBox(height: tokens.space2),
+          readOnlyField(
+            label: BalancesStrings.eventOptional,
+            value: _event?.name ?? BalancesStrings.noEvent,
+            icon: Icons.chevron_right,
+            onTap: _pickEvent,
+          ),
+        ],
         SizedBox(height: tokens.space2),
         readOnlyField(
           label: BalancesStrings.date,
@@ -334,7 +374,11 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
           onChanged: (r) => setState(() => _receipt = r),
         ),
         SizedBox(height: tokens.space2),
-        SheetNotice(BalancesStrings.debtNotice(first)),
+        SheetNotice(
+          _isContact
+              ? BalancesStrings.contactNotice
+              : BalancesStrings.debtNotice(first),
+        ),
         if (_error case final message?) ...[
           SizedBox(height: tokens.space2),
           SheetError(message),

@@ -237,7 +237,7 @@ final class MovementActionsProvider
   }
 }
 
-String _$movementActionsHash() => r'559d7cf116bbc01e8551750068289d7b2885c757';
+String _$movementActionsHash() => r'635a2e45238cf9a9f9d6477d206f73f5f0066358';
 
 /// The movement [movementId] of [groupId], read once: the one a
 /// notification opens. `null` when it does not exist.
@@ -1106,13 +1106,15 @@ final class BalancesOverviewFamily extends $Family
 }
 
 /// The signed-in user's ledger with [otherUid] across the groups of
-/// [scope].
+/// [scope]. With a contact ([ContactParty]) it is the private contacts
+/// ledger, whatever the scope.
 
 @ProviderFor(personLedger)
 final personLedgerProvider = PersonLedgerFamily._();
 
 /// The signed-in user's ledger with [otherUid] across the groups of
-/// [scope].
+/// [scope]. With a contact ([ContactParty]) it is the private contacts
+/// ledger, whatever the scope.
 
 final class PersonLedgerProvider
     extends
@@ -1123,7 +1125,8 @@ final class PersonLedgerProvider
         >
     with $FutureModifier<PersonLedger>, $FutureProvider<PersonLedger> {
   /// The signed-in user's ledger with [otherUid] across the groups of
-  /// [scope].
+  /// [scope]. With a contact ([ContactParty]) it is the private contacts
+  /// ledger, whatever the scope.
   PersonLedgerProvider._({
     required PersonLedgerFamily super.from,
     required (BalancesScope, String) super.argument,
@@ -1168,10 +1171,11 @@ final class PersonLedgerProvider
   }
 }
 
-String _$personLedgerHash() => r'0072a1e3d284726f9b547de45149d3798214efe8';
+String _$personLedgerHash() => r'ec85fcf9230ca232e9693aa906bc1186b0590be1';
 
 /// The signed-in user's ledger with [otherUid] across the groups of
-/// [scope].
+/// [scope]. With a contact ([ContactParty]) it is the private contacts
+/// ledger, whatever the scope.
 
 final class PersonLedgerFamily extends $Family
     with
@@ -1189,7 +1193,8 @@ final class PersonLedgerFamily extends $Family
       );
 
   /// The signed-in user's ledger with [otherUid] across the groups of
-  /// [scope].
+  /// [scope]. With a contact ([ContactParty]) it is the private contacts
+  /// ledger, whatever the scope.
 
   PersonLedgerProvider call(BalancesScope scope, String otherUid) =>
       PersonLedgerProvider._(argument: (scope, otherUid), from: this);
@@ -1201,7 +1206,8 @@ final class PersonLedgerFamily extends $Family
 /// The history of the signed-in user with [otherUid] in [scope], loaded a
 /// page at a time ([historyPageSize] movements) so the server only sends
 /// what the user scrolls to. The newest page stays live (new, rejected and
-/// deleted movements show up at once); older pages are read once.
+/// deleted movements show up at once); older pages are read once. With a
+/// contact ([ContactParty]) it reads the private contacts ledger.
 
 @ProviderFor(PairHistory)
 final pairHistoryProvider = PairHistoryFamily._();
@@ -1209,13 +1215,15 @@ final pairHistoryProvider = PairHistoryFamily._();
 /// The history of the signed-in user with [otherUid] in [scope], loaded a
 /// page at a time ([historyPageSize] movements) so the server only sends
 /// what the user scrolls to. The newest page stays live (new, rejected and
-/// deleted movements show up at once); older pages are read once.
+/// deleted movements show up at once); older pages are read once. With a
+/// contact ([ContactParty]) it reads the private contacts ledger.
 final class PairHistoryProvider
     extends $StreamNotifierProvider<PairHistory, PairHistoryState> {
   /// The history of the signed-in user with [otherUid] in [scope], loaded a
   /// page at a time ([historyPageSize] movements) so the server only sends
   /// what the user scrolls to. The newest page stays live (new, rejected and
-  /// deleted movements show up at once); older pages are read once.
+  /// deleted movements show up at once); older pages are read once. With a
+  /// contact ([ContactParty]) it reads the private contacts ledger.
   PairHistoryProvider._({
     required PairHistoryFamily super.from,
     required (BalancesScope, String) super.argument,
@@ -1252,12 +1260,13 @@ final class PairHistoryProvider
   }
 }
 
-String _$pairHistoryHash() => r'969b5dd399511859a0fcde1af418d2b418c31015';
+String _$pairHistoryHash() => r'c394401db93cfbb1c22579b61e10501d1114847b';
 
 /// The history of the signed-in user with [otherUid] in [scope], loaded a
 /// page at a time ([historyPageSize] movements) so the server only sends
 /// what the user scrolls to. The newest page stays live (new, rejected and
-/// deleted movements show up at once); older pages are read once.
+/// deleted movements show up at once); older pages are read once. With a
+/// contact ([ContactParty]) it reads the private contacts ledger.
 
 final class PairHistoryFamily extends $Family
     with
@@ -1280,7 +1289,8 @@ final class PairHistoryFamily extends $Family
   /// The history of the signed-in user with [otherUid] in [scope], loaded a
   /// page at a time ([historyPageSize] movements) so the server only sends
   /// what the user scrolls to. The newest page stays live (new, rejected and
-  /// deleted movements show up at once); older pages are read once.
+  /// deleted movements show up at once); older pages are read once. With a
+  /// contact ([ContactParty]) it reads the private contacts ledger.
 
   PairHistoryProvider call(BalancesScope scope, String otherUid) =>
       PairHistoryProvider._(argument: (scope, otherUid), from: this);
@@ -1292,7 +1302,8 @@ final class PairHistoryFamily extends $Family
 /// The history of the signed-in user with [otherUid] in [scope], loaded a
 /// page at a time ([historyPageSize] movements) so the server only sends
 /// what the user scrolls to. The newest page stays live (new, rejected and
-/// deleted movements show up at once); older pages are read once.
+/// deleted movements show up at once); older pages are read once. With a
+/// contact ([ContactParty]) it reads the private contacts ledger.
 
 abstract class _$PairHistory extends $StreamNotifier<PairHistoryState> {
   late final _$args = ref.$arg as (BalancesScope, String);

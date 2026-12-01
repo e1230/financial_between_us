@@ -1,3 +1,5 @@
+import '../../contacts/data/contact_movements_repository.dart';
+import '../../contacts/domain/contact_party.dart';
 import '../../events/domain/group_event.dart';
 import '../domain/ledger_movement.dart';
 import '../domain/payment_allocation.dart';
@@ -7,11 +9,28 @@ import 'receipt_uploader.dart';
 
 /// What the balances screens do with movements: upload the attached image
 /// first (if it fails, nothing is saved) and then write.
+///
+/// Movements of the [ContactLedger] (with people without an account) go to
+/// the private [contacts] ledger, which notifies nobody; the rest go to
+/// their group.
 class MovementActions {
-  MovementActions({required this.repository, required this.uploader});
+  MovementActions({
+    required this.repository,
+    required this.contacts,
+    required this.uploader,
+  });
 
   final MovementsRepository repository;
+  final ContactMovementsRepository contacts;
   final ReceiptUploader uploader;
+
+  Future<MovementAttachment> _upload(
+    PickedReceipt receipt, {
+    required String groupId,
+    required String me,
+  }) => ContactLedger.isContacts(groupId)
+      ? uploader.uploadForContacts(receipt.path, uid: me)
+      : uploader.upload(receipt.path, groupId: groupId);
 
   /// [payerUid] paid [receiverUid] what [allocations] say; [me] is one of
   /// them. Allocations of different groups become one payment per group,
@@ -35,8 +54,8 @@ class MovementActions {
     }
     final attachment = receipt == null
         ? null
-        : await uploader.upload(receipt.path, groupId: byGroup.keys.first);
-    return repository.registerPayments([
+        : await _upload(receipt, groupId: byGroup.keys.first, me: me);
+    final payments = [
       for (final MapEntry(key: groupId, value: parts) in byGroup.entries)
         LedgerMovement(
           id: '',
@@ -52,11 +71,20 @@ class MovementActions {
           date: date,
           createdBy: me,
         ),
-    ]);
+    ];
+    // A contact is never in a group, so a payment to one is a single
+    // movement of the contacts ledger.
+    if (payments.any((p) => ContactLedger.isContacts(p.groupId))) {
+      return [for (final p in payments) await contacts.register(p)];
+    }
+    return repository.registerPayments(payments);
   }
 
   /// [me] registers that [debtorUid] owes [creditorUid] [amount] in
   /// [groupId]: of [event], or direct without one. Returns its id.
+  ///
+  /// In the [ContactLedger] the debt is always direct: [event] (the outing
+  /// the contact went to) is only kept as its name and id.
   Future<String> registerDebt({
     required String me,
     required String groupId,
@@ -70,24 +98,24 @@ class MovementActions {
   }) async {
     final attachment = receipt == null
         ? null
-        : await uploader.upload(receipt.path, groupId: groupId);
-    return repository.registerDebt(
-      LedgerMovement(
-        id: '',
-        groupId: groupId,
-        type: LedgerMovementType.debt,
-        debtorUid: debtorUid,
-        creditorUid: creditorUid,
-        amount: amount,
-        kind: event == null ? DebtKind.direct : DebtKind.event,
-        eventId: event?.id,
-        eventName: event?.name,
-        concept: concept.trim(),
-        attachment: attachment,
-        date: date,
-        createdBy: me,
-      ),
+        : await _upload(receipt, groupId: groupId, me: me);
+    final isContacts = ContactLedger.isContacts(groupId);
+    final debt = LedgerMovement(
+      id: '',
+      groupId: groupId,
+      type: LedgerMovementType.debt,
+      debtorUid: debtorUid,
+      creditorUid: creditorUid,
+      amount: amount,
+      kind: event == null || isContacts ? DebtKind.direct : DebtKind.event,
+      eventId: event?.id,
+      eventName: event?.name,
+      concept: concept.trim(),
+      attachment: attachment,
+      date: date,
+      createdBy: me,
     );
+    return isContacts ? contacts.register(debt) : repository.registerDebt(debt);
   }
 
   Future<void> reject({
@@ -103,12 +131,18 @@ class MovementActions {
   );
 
   Future<void> delete({required LedgerMovement movement, required String me}) =>
-      repository.delete(movement: movement, uid: me);
+      ContactLedger.isContacts(movement.groupId)
+      ? contacts.delete(movement: movement, uid: me)
+      : repository.delete(movement: movement, uid: me);
 
+  /// Contact movements are only ever seen by their author: nothing to mark.
   Future<void> markSeen({
     required LedgerMovement movement,
     required String me,
-  }) => repository.markSeen(movement: movement, uid: me);
+  }) async {
+    if (ContactLedger.isContacts(movement.groupId)) return;
+    await repository.markSeen(movement: movement, uid: me);
+  }
 
   static String? _clean(String? value) {
     final trimmed = value?.trim();

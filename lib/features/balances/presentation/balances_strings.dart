@@ -5,6 +5,15 @@ abstract final class BalancesStrings {
   // List
   static const String title = 'Saldos';
   static const String allGroups = 'Todos los grupos';
+
+  /// Tabs of "Saldos" (three fit only with short labels).
+  static const String allTab = 'Todos';
+  static const String externalTab = 'Externos';
+
+  /// Scope of the "Externos" tab in the texts ("A tu favor en …").
+  static const String externalScope = 'personas externas';
+  static const String contactsSection = 'PERSONAS EXTERNAS';
+
   static const String netBalance = 'Balance neto';
   static String inFavor(String scope) => 'A tu favor en $scope';
   static String against(String scope) => 'En contra en $scope';
@@ -73,7 +82,8 @@ abstract final class BalancesStrings {
   }) {
     final base =
         'Hola $firstName, te recuerdo que tienes '
-        '${MoneyFormat.format(amount)} pendientes conmigo en $scope.';
+        '${MoneyFormat.format(amount)} pendientes conmigo'
+        '${scope.isEmpty ? '' : ' en $scope'}.';
     return accounts.isEmpty
         ? base
         : '$base Mis cuentas: ${accounts.join(' · ')}';
@@ -188,6 +198,10 @@ abstract final class BalancesStrings {
       'Se suma al saldo de inmediato. $firstName puede rechazarla si no es '
       'correcta.';
   static const String debtRegistered = 'Deuda registrada';
+
+  /// Movements with a person without an account.
+  static const String contactNotice =
+      'Solo tú ves este registro. No se le avisa a nadie.';
 
   // Attachment
   static const String attach = 'Adjuntar imagen';

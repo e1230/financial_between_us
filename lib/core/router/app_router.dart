@@ -16,6 +16,8 @@ import '../../features/balances/presentation/attachment_viewer_screen.dart';
 import '../../features/balances/presentation/balances_metrics.dart';
 import '../../features/balances/presentation/balances_screen.dart';
 import '../../features/balances/presentation/person/person_balance_screen.dart';
+import '../../features/contacts/domain/contact_party.dart';
+import '../../features/contacts/presentation/contacts_screen.dart';
 import '../../features/events/presentation/detail/event_detail_screen.dart';
 import '../../features/events/presentation/events_metrics.dart';
 import '../../features/events/presentation/events_screen.dart';
@@ -67,6 +69,13 @@ abstract final class AppRoutes {
   static const String newAccount = '/accounts/new';
   static const String editAccount = '/accounts/:accountId/edit';
   static const String groups = '/groups';
+
+  /// The catalog of people without an account.
+  static const String contacts = '/contacts';
+
+  /// Balance with one of them (outside `/contacts`, so pushing it from
+  /// "Saldos" does not stack the catalog).
+  static const String contactBalance = '/contact/:contactId';
   static const String groupDetail = '/groups/:groupId';
   static const String newEvent = '/events/new';
 
@@ -106,6 +115,9 @@ abstract final class AppRoutes {
       if (movementId != null && reject) rejectQuery: '1',
     },
   ).toString();
+
+  /// Balance with the contact [contactId].
+  static String contactBalanceFor(String contactId) => '/contact/$contactId';
 
   /// Detail of the event [eventId] of [groupId].
   static String eventDetailFor(String groupId, String eventId) => Uri(
@@ -429,6 +441,20 @@ List<RouteBase> overShellRoutes() => [
     ],
   ),
   GoRoute(
+    path: AppRoutes.contacts,
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const ContactsScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.contactBalance,
+    parentNavigatorKey: rootNavigatorKey,
+    pageBuilder: (context, state) => _personPage(
+      context,
+      state,
+      uid: ContactParty.idOf(state.pathParameters['contactId']!),
+    ),
+  ),
+  GoRoute(
     path: AppRoutes.attachment,
     parentNavigatorKey: rootNavigatorKey,
     pageBuilder: (context, state) {
@@ -503,12 +529,14 @@ CustomTransitionPage<void> _eventPage(
   );
 }
 
-/// The balance with a person: a fade of 350 ms while the avatar flies as a
-/// Hero from the list row. With `MediaQuery.disableAnimations`, 150 ms.
+/// The balance with a person (or with the contact [uid]): a fade of 350 ms
+/// while the avatar flies as a Hero from the list row. With
+/// `MediaQuery.disableAnimations`, 150 ms.
 CustomTransitionPage<void> _personPage(
   BuildContext context,
-  GoRouterState state,
-) {
+  GoRouterState state, {
+  String? uid,
+}) {
   final duration = MediaQuery.disableAnimationsOf(context)
       ? BalancesMetrics.reducedFade
       : BalancesMetrics.heroFlight;
@@ -517,7 +545,7 @@ CustomTransitionPage<void> _personPage(
     transitionDuration: duration,
     reverseTransitionDuration: duration,
     child: PersonBalanceScreen(
-      uid: state.pathParameters['uid']!,
+      uid: uid ?? state.pathParameters['uid']!,
       scopeParam: state.uri.queryParameters[AppRoutes.groupQuery],
       movementId: state.uri.queryParameters[AppRoutes.movementQuery],
       openReject: state.uri.queryParameters[AppRoutes.rejectQuery] == '1',

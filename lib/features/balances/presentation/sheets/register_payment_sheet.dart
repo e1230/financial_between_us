@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/fbu_primary_button.dart';
+import '../../../contacts/domain/contact_party.dart';
 import '../../../payment_accounts/data/payment_accounts_providers.dart';
 import '../../../payment_accounts/presentation/widgets/accounts_skeleton.dart';
 import '../../data/balances_providers.dart';
@@ -190,10 +191,17 @@ class _RegisterPaymentSheetState extends ConsumerState<RegisterPaymentSheet> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final first = widget.otherFirstName;
-    final accountsAsync = widget.theyPayMe
+    // A contact has no accounts in the app: paying them only records it.
+    final isContact = ContactParty.isContact(widget.otherUid);
+    final showAccounts = widget.theyPayMe || !isContact;
+    final accountsAsync = !showAccounts
+        ? null
+        : widget.theyPayMe
         ? ref.watch(myPaymentAccountsProvider)
         : ref.watch(paymentAccountsOfProvider(widget.otherUid));
-    final options = accountsAsync.hasValue
+    final options = accountsAsync == null
+        ? null
+        : accountsAsync.hasValue
         ? AccountOption.listOf(accountsAsync.value!)
         : accountsAsync.hasError
         ? const [AccountOption.cash]
@@ -269,20 +277,25 @@ class _RegisterPaymentSheetState extends ConsumerState<RegisterPaymentSheet> {
             onToggle: _busy ? (_) {} : _toggle,
           ),
         ],
-        SizedBox(height: tokens.space3),
-        SectionLabel(
-          widget.theyPayMe
-              ? BalancesStrings.whichOfYours
-              : BalancesStrings.whichOfTheirs,
-        ),
-        accounts,
+        if (showAccounts) ...[
+          SizedBox(height: tokens.space3),
+          SectionLabel(
+            widget.theyPayMe
+                ? BalancesStrings.whichOfYours
+                : BalancesStrings.whichOfTheirs,
+          ),
+          accounts,
+        ],
         SizedBox(height: tokens.space3),
         AttachmentField(
           value: _receipt,
           enabled: !_busy,
           onChanged: (r) => setState(() => _receipt = r),
         ),
-        if (!widget.theyPayMe) ...[
+        if (isContact) ...[
+          SizedBox(height: tokens.space2),
+          const SheetNotice(BalancesStrings.contactNotice),
+        ] else if (!widget.theyPayMe) ...[
           SizedBox(height: tokens.space2),
           SheetNotice(BalancesStrings.paymentNotice(first)),
         ],

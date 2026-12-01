@@ -22,10 +22,10 @@ import '../../../balances/data/receipt_picker.dart';
 import '../../domain/event_progress.dart';
 import '../../domain/photo_draft.dart';
 import '../../domain/event_splitter.dart';
-import '../../../profile/data/profile_providers.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
+import '../event_guests.dart';
 import '../dialogs/confirm_dialog.dart';
 import '../photos/camera_button.dart';
 import '../photos/photos_sheet.dart';
@@ -35,6 +35,7 @@ import 'event_draft.dart';
 import 'form_bottom_bar.dart';
 import 'form_summary.dart';
 import 'form_top_bar.dart';
+import 'guest_picker_sheet.dart';
 import 'participants_section.dart';
 import 'payers_row.dart';
 import 'share_edit_sheet.dart';
@@ -181,10 +182,11 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     return showPriceEditor(
       context,
       photo: photo,
-      members: members,
+      members: [...members, for (final g in draft.guests) g.uid],
       me: me,
       total: _totalFromMarks ? 0 : draft.total ?? 0,
       markedElsewhere: elsewhere,
+      guests: draft.guestProfiles,
     );
   }
 
@@ -223,6 +225,17 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       onAdd: (source) => _newPhoto(source, members, me),
       onEdit: (photo) => _editPhoto(photo, members, me),
     );
+  }
+
+  /// "Agregar persona externa": a contact of the user takes part.
+  Future<void> _addGuest(EventDraft draft) async {
+    FocusScope.of(context).unfocus();
+    final guest = await showGuestPicker(
+      context,
+      added: {for (final g in draft.guests) g.uid},
+    );
+    if (guest == null || !mounted) return;
+    _update(_draft!.addGuest(guest));
   }
 
   Future<void> _pickDate(EventDraft draft) async {
@@ -397,67 +410,70 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       },
       child: Scaffold(
         backgroundColor: tokens.background,
-        body: Column(
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      padding: EdgeInsets.fromLTRB(
-                        tokens.space3,
-                        padding.top + EventsMetrics.formTitleTop,
-                        tokens.space3,
-                        tokens.space3,
+        body: EventGuestsScope(
+          guests: draft?.guestProfiles ?? const {},
+          child: Column(
+            children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        padding: EdgeInsets.fromLTRB(
+                          tokens.space3,
+                          padding.top + EventsMetrics.formTitleTop,
+                          tokens.space3,
+                          tokens.space3,
+                        ),
+                        child: content,
                       ),
-                      child: content,
                     ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: FormTopBar(
-                      title: _name.text.trim().isEmpty
-                          ? (_isEdit
-                                ? EventsStrings.editEvent
-                                : EventsStrings.newEvent)
-                          : _name.text.trim(),
-                      showTitle: _showTitle,
-                      onClose: _close,
-                      leading: draft == null || groupMembers == null
-                          ? null
-                          : CameraButton(
-                              photos: draft.photos,
-                              onCamera: _busy
-                                  ? null
-                                  : () => _firstPhoto(
-                                      ReceiptSource.camera,
-                                      _membersOf(groupMembers, editing),
-                                      me,
-                                    ),
-                              onGallery: _busy
-                                  ? null
-                                  : () => _firstPhoto(
-                                      ReceiptSource.gallery,
-                                      _membersOf(groupMembers, editing),
-                                      me,
-                                    ),
-                              onPhotos: _busy
-                                  ? null
-                                  : () => _photos(
-                                      _membersOf(groupMembers, editing),
-                                      me,
-                                    ),
-                            ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: FormTopBar(
+                        title: _name.text.trim().isEmpty
+                            ? (_isEdit
+                                  ? EventsStrings.editEvent
+                                  : EventsStrings.newEvent)
+                            : _name.text.trim(),
+                        showTitle: _showTitle,
+                        onClose: _close,
+                        leading: draft == null || groupMembers == null
+                            ? null
+                            : CameraButton(
+                                photos: draft.photos,
+                                onCamera: _busy
+                                    ? null
+                                    : () => _firstPhoto(
+                                        ReceiptSource.camera,
+                                        _membersOf(groupMembers, editing),
+                                        me,
+                                      ),
+                                onGallery: _busy
+                                    ? null
+                                    : () => _firstPhoto(
+                                        ReceiptSource.gallery,
+                                        _membersOf(groupMembers, editing),
+                                        me,
+                                      ),
+                                onPhotos: _busy
+                                    ? null
+                                    : () => _photos(
+                                        _membersOf(groupMembers, editing),
+                                        me,
+                                      ),
+                              ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            ?bar,
-          ],
+              ?bar,
+            ],
+          ),
         ),
       ),
     );
@@ -555,8 +571,9 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
             uid,
             uid == me
                 ? EventsStrings.yourShareTitle
-                : EventsStrings.shareOf(_firstName(uid)),
+                : EventsStrings.shareOf(_firstName(draft, uid)),
           ),
+          onAddGuest: () => _addGuest(draft),
         ),
         if (_error case final message?) ...[
           SizedBox(height: tokens.space2),
@@ -576,6 +593,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       if (!groupMembers.contains(uid)) uid,
   ];
 
-  String _firstName(String uid) =>
-      PersonNames.first(ref.read(userProfileProvider(uid)).value);
+  String _firstName(EventDraft draft, String uid) => PersonNames.first(
+    draft.guestProfiles[uid] ?? readEventPerson(context, ref, uid),
+  );
 }

@@ -287,7 +287,9 @@ mixin _$EventParticipant {
  String get uid;/// Whole pesos (COP).
  int get share;/// The share was set by hand ("Editado"); the rest is split equally.
  bool get fixed;/// Short note of a fixed share ("sin carne").
- String? get note;
+ String? get note;/// Only for a guest: their name when the event was saved.
+ String? get name;/// Only for a guest: the color of their avatar, opaque ARGB.
+ int? get colorValue;
 /// Create a copy of EventParticipant
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -299,20 +301,20 @@ $EventParticipantCopyWith<EventParticipant> get copyWith => _$EventParticipantCo
 @override
 bool operator ==(Object other) {
   final _this = this as EventParticipant;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventParticipant&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.share, _this.share) || other.share == _this.share)&&(identical(other.fixed, _this.fixed) || other.fixed == _this.fixed)&&(identical(other.note, _this.note) || other.note == _this.note));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EventParticipant&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.share, _this.share) || other.share == _this.share)&&(identical(other.fixed, _this.fixed) || other.fixed == _this.fixed)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.colorValue, _this.colorValue) || other.colorValue == _this.colorValue));
 }
 
 
 @override
 int get hashCode {
   final _this = this as EventParticipant;
-  return Object.hash(runtimeType,_this.uid,_this.share,_this.fixed,_this.note);
+  return Object.hash(runtimeType,_this.uid,_this.share,_this.fixed,_this.note,_this.name,_this.colorValue);
 }
 
 @override
 String toString() {
   final _this = this as EventParticipant;
-  return 'EventParticipant(uid: ${_this.uid}, share: ${_this.share}, fixed: ${_this.fixed}, note: ${_this.note})';
+  return 'EventParticipant(uid: ${_this.uid}, share: ${_this.share}, fixed: ${_this.fixed}, note: ${_this.note}, name: ${_this.name}, colorValue: ${_this.colorValue})';
 }
 
 
@@ -323,7 +325,7 @@ abstract mixin class $EventParticipantCopyWith<$Res>  {
   factory $EventParticipantCopyWith(EventParticipant value, $Res Function(EventParticipant) _then) = _$EventParticipantCopyWithImpl;
 @useResult
 $Res call({
- String uid, int share, bool fixed, String? note
+ String uid, int share, bool fixed, String? note, String? name, int? colorValue
 });
 
 
@@ -340,13 +342,15 @@ class _$EventParticipantCopyWithImpl<$Res>
 
 /// Create a copy of EventParticipant
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? share = null,Object? fixed = null,Object? note = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? share = null,Object? fixed = null,Object? note = freezed,Object? name = freezed,Object? colorValue = freezed,}) {
   return _then(EventParticipant(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,share: null == share ? _self.share : share // ignore: cast_nullable_to_non_nullable
 as int,fixed: null == fixed ? _self.fixed : fixed // ignore: cast_nullable_to_non_nullable
 as bool,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,colorValue: freezed == colorValue ? _self.colorValue : colorValue // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -431,10 +435,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  int share,  bool fixed,  String? note)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  int share,  bool fixed,  String? note,  String? name,  int? colorValue)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EventParticipant() when $default != null:
-return $default(_that.uid,_that.share,_that.fixed,_that.note);case _:
+return $default(_that.uid,_that.share,_that.fixed,_that.note,_that.name,_that.colorValue);case _:
   return orElse();
 
 }
@@ -452,10 +456,10 @@ return $default(_that.uid,_that.share,_that.fixed,_that.note);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  int share,  bool fixed,  String? note)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  int share,  bool fixed,  String? note,  String? name,  int? colorValue)  $default,) {final _that = this;
 switch (_that) {
 case _EventParticipant():
-return $default(_that.uid,_that.share,_that.fixed,_that.note);case _:
+return $default(_that.uid,_that.share,_that.fixed,_that.note,_that.name,_that.colorValue);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -472,10 +476,10 @@ return $default(_that.uid,_that.share,_that.fixed,_that.note);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  int share,  bool fixed,  String? note)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  int share,  bool fixed,  String? note,  String? name,  int? colorValue)?  $default,) {final _that = this;
 switch (_that) {
 case _EventParticipant() when $default != null:
-return $default(_that.uid,_that.share,_that.fixed,_that.note);case _:
+return $default(_that.uid,_that.share,_that.fixed,_that.note,_that.name,_that.colorValue);case _:
   return null;
 
 }
@@ -486,8 +490,8 @@ return $default(_that.uid,_that.share,_that.fixed,_that.note);case _:
 /// @nodoc
 
 
-class _EventParticipant implements EventParticipant {
-  const _EventParticipant({required this.uid, required this.share, this.fixed = false, this.note});
+class _EventParticipant extends EventParticipant {
+  const _EventParticipant({required this.uid, required this.share, this.fixed = false, this.note, this.name, this.colorValue}): super._();
   
 
 @override final  String uid;
@@ -497,6 +501,10 @@ class _EventParticipant implements EventParticipant {
 @override@JsonKey() final  bool fixed;
 /// Short note of a fixed share ("sin carne").
 @override final  String? note;
+/// Only for a guest: their name when the event was saved.
+@override final  String? name;
+/// Only for a guest: the color of their avatar, opaque ARGB.
+@override final  int? colorValue;
 
 /// Create a copy of EventParticipant
 /// with the given fields replaced by the non-null parameter values.
@@ -508,18 +516,18 @@ _$EventParticipantCopyWith<_EventParticipant> get copyWith => __$EventParticipan
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventParticipant&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.share, share) || other.share == share)&&(identical(other.fixed, fixed) || other.fixed == fixed)&&(identical(other.note, note) || other.note == note));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EventParticipant&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.share, share) || other.share == share)&&(identical(other.fixed, fixed) || other.fixed == fixed)&&(identical(other.note, note) || other.note == note)&&(identical(other.name, name) || other.name == name)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uid,share,fixed,note);
+    return Object.hash(runtimeType,uid,share,fixed,note,name,colorValue);
 }
 
 @override
 String toString() {
-    return 'EventParticipant(uid: $uid, share: $share, fixed: $fixed, note: $note)';
+    return 'EventParticipant(uid: $uid, share: $share, fixed: $fixed, note: $note, name: $name, colorValue: $colorValue)';
 }
 
 
@@ -530,7 +538,7 @@ abstract mixin class _$EventParticipantCopyWith<$Res> implements $EventParticipa
   factory _$EventParticipantCopyWith(_EventParticipant value, $Res Function(_EventParticipant) _then) = __$EventParticipantCopyWithImpl;
 @override @useResult
 $Res call({
- String uid, int share, bool fixed, String? note
+ String uid, int share, bool fixed, String? note, String? name, int? colorValue
 });
 
 
@@ -547,13 +555,15 @@ class __$EventParticipantCopyWithImpl<$Res>
 
 /// Create a copy of EventParticipant
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? share = null,Object? fixed = null,Object? note = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? share = null,Object? fixed = null,Object? note = freezed,Object? name = freezed,Object? colorValue = freezed,}) {
   return _then(_EventParticipant(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,share: null == share ? _self.share : share // ignore: cast_nullable_to_non_nullable
 as int,fixed: null == fixed ? _self.fixed : fixed // ignore: cast_nullable_to_non_nullable
 as bool,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,colorValue: freezed == colorValue ? _self.colorValue : colorValue // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

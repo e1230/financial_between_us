@@ -10,7 +10,8 @@ import 'person_picker_sheet.dart';
 import 'quick_movement_kind.dart';
 
 /// Registers a movement from the Home: first the person (in the active
-/// group), then the same payment or debt sheet as the person detail.
+/// group, or a contact), then the same payment or debt sheet as the person
+/// detail.
 // DECISIÓN: the Home actions ask for the person first because every
 // movement is between two people; "Ingreso" only offers people who owe the
 // user and "Pago" people the user owes, since a payment settles what is
@@ -48,7 +49,10 @@ Future<void> startQuickMovement(
         otherUid: picked.uid,
         otherFullName: PersonNames.full(picked.profile),
         otherFirstName: first,
-        groups: [DebtGroupOption(id: picked.group.id, name: picked.group.name)],
+        groups: switch (picked.group) {
+          final group? => [DebtGroupOption(id: group.id, name: group.name)],
+          null => contactDebtGroups,
+        },
       );
       message = id == null ? null : BalancesStrings.debtRegistered;
   }

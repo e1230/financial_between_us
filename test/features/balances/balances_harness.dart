@@ -4,6 +4,9 @@ import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/features/auth/data/auth_providers.dart';
 import 'package:financial_between_us/features/auth/data/auth_repository.dart';
 import 'package:financial_between_us/features/balances/data/balances_providers.dart';
+import 'package:financial_between_us/features/balances/domain/ledger_movement.dart';
+import 'package:financial_between_us/features/contacts/data/contacts_providers.dart';
+import 'package:financial_between_us/features/contacts/domain/contact.dart';
 import 'package:financial_between_us/features/events/data/events_providers.dart';
 import 'package:financial_between_us/features/events/data/price_reader.dart';
 import 'package:financial_between_us/features/events/domain/group_event.dart';
@@ -22,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/contacts_fakes.dart';
 import '../../support/events_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/group_fakes.dart';
@@ -79,7 +83,12 @@ class BalancesHarness {
     required this.priceReader,
     required this.photoProcessor,
     required this.photoUploader,
+    required this.contacts,
+    required this.contactMovements,
   });
+
+  final FakeContactsRepository contacts;
+  final FakeContactMovementsRepository contactMovements;
 
   final FakePriceReader priceReader;
   final FakePhotoProcessor photoProcessor;
@@ -105,6 +114,8 @@ Future<BalancesHarness> pumpBalances(
   Size size = const Size(360, 800),
   double textScale = 1,
   bool reduceMotion = false,
+  List<ExternalContact> contacts = const [],
+  List<LedgerMovement> contactMovements = const [],
 }) async {
   tester.view
     ..physicalSize = size
@@ -122,6 +133,8 @@ Future<BalancesHarness> pumpBalances(
   );
 
   final repo = movements ?? FakeMovementsRepository(sampleMovements());
+  final contactsRepo = FakeContactsRepository(contacts);
+  final contactMovementsRepo = FakeContactMovementsRepository(contactMovements);
   final eventsRepo = FakeEventsRepository(repo, events);
   final priceReader = FakePriceReader(readings);
   final photoProcessor = FakePhotoProcessor();
@@ -192,6 +205,10 @@ Future<BalancesHarness> pumpBalances(
         eventPhotoUploaderProvider.overrideWithValue(photoUploader),
         receiptPickerProvider.overrideWithValue(picker),
         receiptUploaderProvider.overrideWithValue(uploader),
+        contactsRepositoryProvider.overrideWithValue(contactsRepo),
+        contactMovementsRepositoryProvider.overrideWithValue(
+          contactMovementsRepo,
+        ),
       ],
       child: MaterialApp.router(
         theme: AppTheme.withAccent(const Color(0xFF6C63FF)),
@@ -212,6 +229,8 @@ Future<BalancesHarness> pumpBalances(
     await tester.pumpAndSettle();
   }
   return BalancesHarness(
+    contacts: contactsRepo,
+    contactMovements: contactMovementsRepo,
     movements: repo,
     share: share,
     picker: picker,

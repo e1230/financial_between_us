@@ -87,6 +87,31 @@ abstract final class EventsStrings {
   static String participantsSection(int checked, int total) =>
       'PARTICIPANTES · $checked DE $total';
   static const String checkAll = 'Marcar todos';
+
+  // Guests (people without an account)
+  static const String addGuest = 'Agregar persona externa';
+  static const String guest = 'Persona externa';
+  static const String guestsNotice =
+      'Las personas externas entran en el reparto, pero su parte no genera '
+      'deudas en el grupo: la cubre quien pagó.';
+  static const String pickGuest = 'Agregar persona externa';
+  static const String pickGuestSubtitle =
+      'De tu lista. Solo tú puedes registrarle deudas.';
+  static const String noMoreContacts =
+      'Ya agregaste a todas tus personas externas.';
+  static const String noContactsYet =
+      'Aún no tienes personas externas. Crea una para agregarla.';
+  static const String newGuest = 'Nueva persona';
+  static const String guestHasMarks =
+      'Tiene precios marcados en la foto. Quítalos ahí para quitarla.';
+  static String removeGuest(String name) => 'Quitar a $name';
+  static String guestDebtRegistered(String name) =>
+      'Deuda registrada con $name';
+  static const String guestNotInContacts =
+      'Esta persona ya no está en tu lista de personas externas.';
+  static const String guestShareNote = 'no genera deudas en el grupo';
+  static const String share = 'su parte';
+  static String guestsSectionCount(int count) => 'PERSONAS EXTERNAS · $count';
   static const String equalShares = 'Partes iguales';
   static const String edited = 'Editado';
   static const String noShare = '—';

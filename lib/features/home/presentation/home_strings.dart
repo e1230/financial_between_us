@@ -92,6 +92,9 @@ abstract final class HomeStrings {
   }
 
   static const String menuAccountsText = 'Tus cuentas para recibir pagos';
+  static const String menuContacts = 'Personas externas';
+  static const String menuContactsText =
+      'Gente sin la app con quien llevas cuentas';
   static const String menuEvents = 'Eventos';
   static const String menuEventsText = 'Planes y salidas de tus grupos';
   static const String menuBalances = 'Saldos';

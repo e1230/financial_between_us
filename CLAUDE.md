@@ -11,7 +11,7 @@ App Android en Flutter para que un grupo pequeño de amigos (≤ 10 personas) re
 - Modelos: **freezed** + **json_serializable**.
 - Backend: **Firebase Auth** + **Cloud Firestore** (plan gratuito Spark).
 - OCR de precios en las fotos: **ML Kit** en el dispositivo (`google_mlkit_text_recognition`, escritura latina; sin red ni servidor).
-- Fotos de recibos: **Cloudinary** (plan gratuito, upload preset sin firma; avatares en `fbu/avatars`, imágenes de movimientos en `fbu/receipts/{gid}`, fotos de eventos en `fbu/events/{gid}`). Nunca poner el API secret en la app. No se usa Firebase Storage.
+- Fotos de recibos: **Cloudinary** (plan gratuito, upload preset sin firma; avatares en `fbu/avatars`, imágenes de movimientos en `fbu/receipts/{gid}`, de movimientos con personas externas en `fbu/contacts/{uid}`, fotos de eventos en `fbu/events/{gid}`). Nunca poner el API secret en la app. No se usa Firebase Storage.
 - Preferencias locales: **shared_preferences** (`SharedPreferencesAsync`), excluidas de la copia de seguridad de Android.
 - Notificaciones push: **firebase_messaging** + **flutter_local_notifications**, enviadas por un **Cloudflare Worker** (`workers/notifications/`, TypeScript, plan gratuito) con FCM HTTP v1, porque Spark no tiene Cloud Functions. El mismo Worker sirve los links de invitación (`/g/{código}` y `/.well-known/assetlinks.json`). El Worker es el único código fuera de la app: no es iOS, web ni escritorio. La service account vive como secret del Worker y nunca entra al repo ni a la app. La URL va en `.env` (`NOTIFICATIONS_WORKER_URL`); sin ella, la app no envía avisos (`NoopNotificationDispatcher`).
 
@@ -36,6 +36,7 @@ lib/
     groups/      # crear, unirse, grupo activo
     home/        # shell con barra inferior, Home, menú del avatar
     payment_accounts/  # cuentas de pago del usuario (Nequi, Bre-B, …)
+    contacts/    # personas externas (sin cuenta): catálogo privado y su libro de deudas, sin avisos
     events/      # Eventos: lista, crear/editar (EventSplitter), detalle; sus deudas van a movements
     balances/    # Saldos: movimientos (deudas y pagos), cálculo por par, detalle por persona
     notifications/  # push: eventos al Worker, tokens FCM, notificaciones locales y sus acciones
@@ -53,7 +54,11 @@ workers/
 users/{uid}                      displayName, nickname, email, photoUrl, color (#RRGGBB), …
   paymentAccounts/{aid}          name, type (breb|nequi|daviplata|cash|other), keyType? (phone|email|document|alias),
                                  reference (sin formato; "" en cash), createdAt, updatedAt, deletedAt
-  auditLog/{logId}               cambios propios del usuario (cuentas), solo escritura
+  contacts/{cid}                 name (2–40), color (#RRGGBB), createdAt, updatedAt, deletedAt (personas externas; solo el dueño)
+  contactMovements/{mid}         type (debt|payment), contactId, debtorUid, creditorUid (uno es el dueño y el otro contact:{cid}),
+                                 amount (int), kind? (direct), eventId?, eventName?, concept, appliedTo?, account?, note?,
+                                 attachment?, date, createdBy, createdAt, status (active|deleted), deletedAt? (solo el dueño)
+  auditLog/{logId}               cambios propios del usuario (cuentas, personas externas y sus movimientos), solo escritura
   fcmTokens/{token}              token, createdAt, updatedAt, deletedAt (dispositivos que reciben push; solo el dueño)
 notificationLog/{key}            type, groupId, actorUid, recipients, sentAt (solo el Worker; dedupe de avisos)
 userGroups/{uid}                 groupIds: [gid] donde el uid es miembro activo (índice para las reglas)
@@ -66,8 +71,9 @@ groups/{groupId}                 name, code, ownerUid, admins: [uid], requiresAp
   secrets/password               hash (SHA-256 con sal; nunca legible desde la app)
   joinProofs/{uid}               hash que envía quien se une (las reglas lo comparan)
   events/{eid}                   name (2–40), description (≤ 140), total (int, propina incluida), date, createdBy,
-                                 createdAt, updatedAt, payers [{uid, amount}], participants [{uid, share, fixed, note?}],
-                                 memberUids [uid] (pagadores ∪ participantes), photos [{url, width, height, bytes, label?,
+                                 createdAt, updatedAt, payers [{uid, amount}], participants [{uid, share, fixed, note?,
+                                 name?, color?}] (≤ 20; name y color solo en invitados externos, uid contact:{cid}),
+                                 memberUids [uid] (pagadores ∪ participantes con cuenta), photos [{url, width, height, bytes, label?,
                                  marks [{uid, left, top, width, height (fracciones 0–1 de la foto derecha), amount, source (read|typed)}]}] (≤ 4),
                                  deleted (bool), deletedAt?
   movements/{mid}                type (debt|payment), debtorUid, creditorUid, participants [debtor, creditor],
@@ -101,7 +107,14 @@ groups/{groupId}                 name, code, ownerUid, admins: [uid], requiresAp
   - Las fotos se suben al guardar (`EventActions`, un reintento); si alguna falla, el evento se guarda igual sin ella y el toast lo dice. En el detalle, la portada y ⋮ → "Fotos" abren el visor con los recuadros y lo marcado por persona; su autor edita fotos y precios desde ahí (pasa por `EventEditPlan`).
 - Los saldos se calculan en la app (`PairLedger`) a partir de los movimientos activos del grupo: cada pago liquida sus `appliedTo` (del pendiente más antiguo al más reciente), lo que ya no puede aplicar va a los demás pendientes de esa dirección y el sobrante queda como "Saldo a favor". Al final, lo pendiente en una dirección se **compensa** con lo pendiente en la otra (del más antiguo al más reciente, solo dentro del mismo grupo). Así, entre dos personas solo queda pendiente una dirección por grupo: el pendiente que sobrevive muestra "compensada" (`PendingItem.offset`) y los que se cancelan del todo quedan en `offsetIds`. El cruce se calcula; nunca se escribe. `balancesWith`/`netBalance` usan `debtsFromMovements`. Para el saldo la app escucha solo los movimientos **activos** del grupo (`status == active`).
 - Nada más se lee completo: el historial de una persona va por páginas de 20 (`pairHistoryProvider`, infinite scroll; la primera página en vivo y las anteriores con `startAfterDocument`), por `pairKey` en un grupo o con collection group (`participants array-contains` + `pairKey`) en "Todos los grupos"; "Últimos movimientos" lee los 10 más recientes del usuario. Los índices están en `firestore.indexes.json` (se publican con `firebase deploy --only firestore:indexes`).
-- En el Home, "Agregar ingreso", "Agregar pago", "Agregar deuda" (y "Agregar movimiento" del +) piden primero la persona del grupo activo (`showPersonPicker`: ingreso solo ofrece a quien te debe y pago a quien le debes) y luego abren los mismos sheets de Saldos (`startQuickMovement`).
+- En el Home, "Agregar ingreso", "Agregar pago", "Agregar deuda" (y "Agregar movimiento" del +) piden primero la persona del grupo activo o una persona externa (`showPersonPicker`: ingreso solo ofrece a quien te debe y pago a quien le debes) y luego abren los mismos sheets de Saldos (`startQuickMovement`).
+- **Personas externas** (`features/contacts`): gente sin cuenta con la que el usuario lleva deudas. El catálogo es **personal** (`users/{uid}/contacts`, se gestiona desde el menú del avatar → "Personas externas"; límite suave de 50) y nunca entra a un grupo.
+  - En un libro o un evento se identifican como `contact:{cid}` (`ContactParty`; los uid de Firebase no llevan `:`).
+  - Sus movimientos viven en `users/{uid}/contactMovements` y se leen como `LedgerMovement` con `groupId = ContactLedger.id` (`'contacts'`), así reutilizan `PairLedger`, `BalancesOverview`, los sheets y `PersonBalanceScreen` (ruta `/contact/:contactId`; `partyProfileProvider` dibuja a un externo como un usuario). `MovementActions` enruta por `groupId` a `ContactMovementsRepository`, que **no notifica a nadie**.
+  - No se rechazan (no hay otra parte); su autor los elimina (soft delete). Al pagarle a un externo no se eligen cuentas.
+  - Saldos tiene tres pestañas: grupo activo, "Todos" (grupos) y "Externos" (`contactsOverviewProvider`); los externos no suman en la gráfica ni en "Últimos movimientos" del Home.
+  - Un externo solo se elimina con saldo en $ 0 (`ContactValidators.canDelete`); su historial se conserva.
+  - **En eventos** el autor agrega externos de su catálogo como participantes (nunca pagadores). Entran en el reparto, pero `EventSplitter.debtsOf` **no les crea deudas**: su parte la cubren los pagadores. El evento guarda su `name` y `color` (los demás miembros no leen el catálogo; `EventGuestsScope` los dibuja) y `memberUids` los excluye. En el detalle, el autor toca a un externo para registrar su deuda privada (parte y evento precargados).
 - Notificaciones: `NotifyingMovementsRepository` y `NotifyingGroupsRepository` (decoradores conectados en `movementsRepositoryProvider` y `groupsRepositoryProvider`) llaman al Worker **después** de cada escritura exitosa, sin esperar la respuesta y sin romper la acción si falla:
   - movimiento creado, rechazado o eliminado;
   - evento creado (`NotifyingEventsRepository`): cada persona del evento recibe su parte;

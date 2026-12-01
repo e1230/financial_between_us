@@ -1,11 +1,17 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/fbu_toast.dart';
 import '../../../auth/data/auth_providers.dart';
 import '../../../balances/data/balances_providers.dart';
+import '../../../balances/presentation/balances_format.dart';
+import '../../../balances/presentation/sheets/register_debt_sheet.dart';
+import '../../../contacts/data/contacts_providers.dart';
+import '../../../contacts/domain/contact_party.dart';
 import '../../../balances/presentation/widgets/balances_card.dart';
 import '../../../balances/presentation/widgets/section_label.dart';
 import '../../../balances/presentation/widgets/staggered_entry.dart';
@@ -15,12 +21,15 @@ import '../../../home/presentation/widgets/arc_background.dart';
 import '../../../payment_accounts/data/payment_accounts_providers.dart';
 import '../../data/events_providers.dart';
 import '../../domain/event_progress.dart';
+import '../../domain/group_event.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
+import '../event_guests.dart';
 import '../widgets/events_skeleton.dart';
 import 'event_action_bar.dart';
 import 'event_detail_actions.dart';
+import 'event_guest_tile.dart';
 import 'event_header.dart';
 import 'event_payers_card.dart';
 import 'event_person_tile.dart';
@@ -110,6 +119,9 @@ class EventDetailScreen extends ConsumerWidget {
         progress: progress,
         me: me,
         groupName: groupName,
+        onGuest: progress.event.createdBy == me
+            ? (guest) => _registerGuestDebt(context, ref, progress, guest, me)
+            : null,
         onOpenPerson: (uid) {
           // The user's own row opens whoever they owe.
           final other = uid == me
@@ -177,7 +189,12 @@ class EventDetailScreen extends ConsumerWidget {
                         ? (async.hasError ? 'error' : 'loading')
                         : 'content',
                   ),
-                  child: body,
+                  child: EventGuestsScope(
+                    guests: EventGuestsScope.profilesOf(
+                      progress?.event.participants ?? const [],
+                    ),
+                    child: body,
+                  ),
                 ),
               ),
             ),
@@ -226,18 +243,62 @@ class EventDetailScreen extends ConsumerWidget {
   }
 }
 
+/// "Registrar deuda de {nombre}": the author records what the guest owes
+/// them in their private ledger (their share, linked to the event). Only
+/// while the guest is still one of the author's contacts.
+Future<void> _registerGuestDebt(
+  BuildContext context,
+  WidgetRef ref,
+  EventProgress progress,
+  EventParticipant guest,
+  String me,
+) async {
+  final contactId = ContactParty.contactIdOf(guest.uid);
+  if (contactId == null) return;
+  final contact = await ref.read(contactByIdProvider(contactId).future);
+  if (!context.mounted) return;
+  if (contact == null || contact.isDeleted) {
+    FbuToast.show(context, EventsStrings.guestNotInContacts);
+    return;
+  }
+  final id = await showRegisterDebtSheet(
+    context,
+    me: me,
+    otherUid: guest.uid,
+    otherFullName: contact.name,
+    otherFirstName: PersonNames.first(contact.asProfile),
+    groups: contactDebtGroups,
+    initialAmount: guest.share,
+    initialEvent: progress.event,
+  );
+  if (id == null || !context.mounted) return;
+  await HapticFeedback.lightImpact();
+  if (context.mounted) {
+    FbuToast.show(
+      context,
+      EventsStrings.guestDebtRegistered(contact.name),
+      position: FbuToastPosition.aboveActions,
+    );
+  }
+}
+
 class _Content extends StatelessWidget {
   const _Content({
     required this.progress,
     required this.me,
     required this.groupName,
     required this.onOpenPerson,
+    this.onGuest,
   });
 
   final EventProgress progress;
   final String me;
   final String groupName;
   final ValueChanged<String> onOpenPerson;
+
+  /// Only for the author: registers a guest's share in their private
+  /// ledger.
+  final ValueChanged<EventParticipant>? onGuest;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +373,30 @@ class _Content extends StatelessWidget {
                         onTap: row.uid == me
                             ? null
                             : () => onOpenPerson(row.uid),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (event.guests case final guests when guests.isNotEmpty) ...[
+          const SizedBox(height: EventsMetrics.sectionGap),
+          entry(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionLabel(EventsStrings.guestsSectionCount(guests.length)),
+                BalancesCard(
+                  dividerInset: EventsMetrics.personDividerInset,
+                  children: [
+                    for (final guest in guests)
+                      EventGuestTile(
+                        guest: guest,
+                        onTap: switch (onGuest) {
+                          final onTap? => () => onTap(guest),
+                          null => null,
+                        },
                       ),
                   ],
                 ),

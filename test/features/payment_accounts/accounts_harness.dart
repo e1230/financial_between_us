@@ -12,12 +12,14 @@ import 'package:financial_between_us/features/payment_accounts/data/payment_acco
 import 'package:financial_between_us/features/payment_accounts/domain/payment_account.dart';
 import 'package:financial_between_us/features/profile/data/profile_providers.dart';
 import 'package:financial_between_us/features/profile/domain/user_profile.dart';
+import 'package:financial_between_us/features/contacts/data/contacts_providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/contacts_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/movements_fakes.dart';
 import '../../support/group_fakes.dart';
@@ -96,6 +98,10 @@ Future<PlatformLog> pumpAccounts(
           FakeHomeActivityRepository(clock: () => DateTime(2026, 11, 25, 21)),
         ),
         appVersionProvider.overrideWith((ref) async => '1.0.0'),
+        contactsRepositoryProvider.overrideWithValue(FakeContactsRepository()),
+        contactMovementsRepositoryProvider.overrideWithValue(
+          FakeContactMovementsRepository(),
+        ),
         movementsRepositoryProvider.overrideWithValue(
           FakeMovementsRepository(),
         ),

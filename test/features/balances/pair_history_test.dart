@@ -2,9 +2,11 @@ import 'package:financial_between_us/features/auth/data/auth_providers.dart';
 import 'package:financial_between_us/features/balances/data/balances_providers.dart';
 import 'package:financial_between_us/features/balances/domain/balances_scope.dart';
 import 'package:financial_between_us/features/balances/domain/ledger_movement.dart';
+import 'package:financial_between_us/features/contacts/data/contacts_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/contacts_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/ledger_builders.dart';
 import '../../support/movements_fakes.dart';
@@ -33,6 +35,10 @@ void main() {
       overrides: [
         authStateChangesProvider.overrideWith(
           (ref) => Stream.value(FakeUser(uid: 'me')),
+        ),
+        contactsRepositoryProvider.overrideWithValue(FakeContactsRepository()),
+        contactMovementsRepositoryProvider.overrideWithValue(
+          FakeContactMovementsRepository(),
         ),
         movementsRepositoryProvider.overrideWithValue(repo),
       ],

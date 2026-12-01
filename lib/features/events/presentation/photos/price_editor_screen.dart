@@ -9,7 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/fbu_toast.dart';
 import '../../../balances/presentation/balances_format.dart';
-import '../../../profile/data/profile_providers.dart';
+import '../../../profile/domain/user_profile.dart';
+import '../event_guests.dart';
 import '../../data/events_providers.dart';
 import '../../domain/group_event.dart';
 import '../../domain/photo_draft.dart';
@@ -33,24 +34,32 @@ Future<PhotoDraft?> showPriceEditor(
   required String me,
   required int total,
   required int markedElsewhere,
-}) => Navigator.of(context, rootNavigator: true).push<PhotoDraft>(
-  MaterialPageRoute(
-    fullscreenDialog: true,
-    builder: (_) => PriceEditorScreen(
-      photo: photo,
-      members: members,
-      me: me,
-      total: total,
-      markedElsewhere: markedElsewhere,
+  Map<String, UserProfile>? guests,
+}) {
+  final editor = PriceEditorScreen(
+    photo: photo,
+    members: members,
+    me: me,
+    total: total,
+    markedElsewhere: markedElsewhere,
+  );
+  return Navigator.of(context, rootNavigator: true).push<PhotoDraft>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => guests == null
+          ? EventGuestsScope.carry(context, editor)
+          : EventGuestsScope(guests: guests, child: editor),
     ),
-  ),
-);
+  );
+}
 
 /// "Marcar precios": the photo (zoom and pan) with the members of the
 /// group on the right. Choosing someone and dragging over the photo draws
 /// a box of their color around a price, which is read on the device; when
 /// it cannot be read the user is told and can type it. "Listo" returns the
-/// photo with its boxes.
+/// photo with its boxes. [guests] are the people without an account of the
+/// event (they also appear on the right); without them, those of the
+/// screen that opens it.
 class PriceEditorScreen extends ConsumerStatefulWidget {
   const PriceEditorScreen({
     super.key,
@@ -63,7 +72,8 @@ class PriceEditorScreen extends ConsumerStatefulWidget {
 
   final PhotoDraft photo;
 
-  /// Active members of the group, the user first.
+  /// Active members of the group, the user first, then the guests of the
+  /// event (from `EventGuestsScope`).
   final List<String> members;
   final String me;
 
@@ -125,17 +135,17 @@ class _PriceEditorScreenState extends ConsumerState<PriceEditorScreen> {
       MarksGeometry(imageRect: _imageRect, transform: _transform.value);
 
   Color _colorOf(String uid) {
-    final value = ref.read(userProfileProvider(uid)).value?.colorValue;
+    final value = readEventPerson(context, ref, uid)?.colorValue;
     return value == null ? context.tokens.accent : Color(value);
   }
 
   String _firstOf(String uid) => uid == widget.me
       ? EventsStrings.you
-      : PersonNames.first(ref.read(userProfileProvider(uid)).value);
+      : PersonNames.first(readEventPerson(context, ref, uid));
 
   String _fullOf(String uid) => uid == widget.me
       ? EventsStrings.you
-      : PersonNames.full(ref.read(userProfileProvider(uid)).value);
+      : PersonNames.full(readEventPerson(context, ref, uid));
 
   void _select(String uid) =>
       setState(() => _selected = _selected == uid ? null : uid);
@@ -340,7 +350,7 @@ class _PriceEditorScreenState extends ConsumerState<PriceEditorScreen> {
       ..watch(priceReaderProvider)
       ..watch(photoProcessorProvider);
     for (final uid in widget.members) {
-      ref.watch(userProfileProvider(uid));
+      eventPersonOf(context, ref, uid);
     }
 
     final counts = <String, int>{};

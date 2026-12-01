@@ -69,7 +69,7 @@ void main() {
 
   testWidgets('"Todos los grupos" adds every group up', (tester) async {
     await pumpBalances(tester);
-    await tapAndSettle(tester, find.text('Todos los grupos'));
+    await tapAndSettle(tester, find.text('Todos'));
 
     expect(find.text(r'+$ 112.500'), findsOneWidget);
     expect(find.text('A tu favor en 3 grupos'), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
   testWidgets('works without animations', (tester) async {
     await pumpBalances(tester, reduceMotion: true);
     expect(find.text(r'+$ 75.500'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Todos los grupos'));
+    await tapAndSettle(tester, find.text('Todos'));
     expect(find.text(r'+$ 112.500'), findsOneWidget);
   });
 }

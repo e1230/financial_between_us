@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../contacts/domain/contact_party.dart';
+
 part 'group_event.freezed.dart';
 
 /// Someone who paid (part of) the bill of an event.
@@ -14,6 +16,11 @@ abstract class EventPayer with _$EventPayer {
 }
 
 /// Someone who took part in an event and their share of the bill.
+///
+/// A guest is a contact of the event's author (a person without an account,
+/// `uid` = `contact:{id}`): they take part in the split, but their share
+/// creates no debt (the payers cover it) and the other members cannot read
+/// the author's contacts, so their [name] and [colorValue] are kept here.
 @freezed
 abstract class EventParticipant with _$EventParticipant {
   const factory EventParticipant({
@@ -27,7 +34,19 @@ abstract class EventParticipant with _$EventParticipant {
 
     /// Short note of a fixed share ("sin carne").
     String? note,
+
+    /// Only for a guest: their name when the event was saved.
+    String? name,
+
+    /// Only for a guest: the color of their avatar, opaque ARGB.
+    int? colorValue,
   }) = _EventParticipant;
+
+  const EventParticipant._();
+
+  /// A person without an account (see [EventParticipant]), also while the
+  /// form has not given them their [name] yet.
+  bool get isGuest => name != null || ContactParty.isContact(uid);
 }
 
 /// How the amount of a [PriceMark] was set.
@@ -130,15 +149,22 @@ abstract class GroupEvent with _$GroupEvent {
 
   const GroupEvent._();
 
-  /// Payers and participants, for `array-contains` queries: payers first,
-  /// without repeats.
+  /// Payers and participants with an account, for `array-contains`
+  /// queries: payers first, without repeats. Guests are left out.
   List<String> get memberUids => {
     for (final p in payers) p.uid,
-    for (final p in participants) p.uid,
+    for (final p in participants)
+      if (!p.isGuest) p.uid,
   }.toList();
 
-  /// How many people took part.
+  /// How many people took part (guests included).
   int get peopleCount => participants.length;
+
+  /// The participants without an account (see [EventParticipant]).
+  List<EventParticipant> get guests => [
+    for (final p in participants)
+      if (p.isGuest) p,
+  ];
 
   /// What [uid] paid of the bill (0 when they did not pay).
   int paidBy(String uid) =>

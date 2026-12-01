@@ -6,10 +6,17 @@ import '../payment_accounts_strings.dart';
 
 /// Back arrow on the left and the round "+" on the right of the list.
 class AccountsTopBar extends StatelessWidget {
-  const AccountsTopBar({super.key, required this.onAdd});
+  const AccountsTopBar({
+    super.key,
+    required this.onAdd,
+    this.addTooltip = PaymentAccountsStrings.add,
+  });
 
   /// `null` while the accounts load.
   final VoidCallback? onAdd;
+
+  /// What the "+" adds (also used by other catalogs, like the contacts).
+  final String addTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +39,7 @@ class AccountsTopBar extends StatelessWidget {
           const Spacer(),
           IconButton(
             onPressed: onAdd,
-            tooltip: PaymentAccountsStrings.add,
+            tooltip: addTooltip,
             style: IconButton.styleFrom(
               backgroundColor: tokens.surface,
               disabledBackgroundColor: tokens.surface,

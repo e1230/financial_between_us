@@ -10,6 +10,11 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/widgets/fbu_toast.dart';
 import '../../../auth/data/auth_providers.dart';
+import '../../../contacts/data/contacts_providers.dart';
+import '../../../contacts/domain/contact_party.dart';
+import '../../../contacts/presentation/contacts_strings.dart';
+import '../../../contacts/presentation/dialogs/contact_dialog.dart';
+import '../../../contacts/presentation/dialogs/delete_contact_dialog.dart';
 import '../../../groups/data/groups_providers.dart';
 import '../../../groups/domain/group.dart';
 import '../../../groups/presentation/widgets/groups_message.dart';
@@ -18,7 +23,6 @@ import '../../../payment_accounts/data/payment_accounts_providers.dart';
 import '../../../payment_accounts/domain/payment_account.dart';
 import '../../../payment_accounts/domain/payment_account_rules.dart';
 import '../../../payment_accounts/presentation/payment_accounts_strings.dart';
-import '../../../profile/data/profile_providers.dart';
 import '../../../profile/domain/user_profile.dart';
 import '../../data/balances_providers.dart';
 import '../../domain/balances_scope.dart';
@@ -51,6 +55,10 @@ import 'person_accounts_card.dart';
 /// [scopeParam] is a group id or `all` (see [BalancesScope.fromParam]).
 /// From a notification, [movementId] opens that movement as soon as the
 /// balance loads and [openReject] goes straight to rejecting it.
+///
+/// With a contact ([ContactParty]) it shows the private ledger with them:
+/// no groups nor accounts, nobody is notified, and a menu edits or deletes
+/// the contact.
 class PersonBalanceScreen extends ConsumerStatefulWidget {
   const PersonBalanceScreen({
     super.key,
@@ -122,6 +130,8 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
 
   String get _me => ref.read(authStateChangesProvider).value?.uid ?? '';
 
+  bool get _isContact => ContactParty.isContact(widget.uid);
+
   void _toast(String message) {
     FbuToast.show(context, message, position: FbuToastPosition.aboveActions);
   }
@@ -134,8 +144,10 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     });
   }
 
-  /// Name of the scope for texts: the group, or "2 grupos".
+  /// Name of the scope for texts: the group, or "2 grupos" (nothing for a
+  /// contact, who is in no group).
   String _scopeName(PersonLedger data, Map<String, Group> groups) {
+    if (_isContact) return '';
     final ids = _scope.isAll ? data.groupIds : [?_scope.groupId];
     if (ids.length == 1) return groups[ids.single]?.name ?? '';
     return BalancesStrings.groupsScope(ids.length);
@@ -180,6 +192,21 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     Map<String, Group> groups,
     UserProfile? other,
   ) async {
+    if (_isContact) {
+      final id = await showRegisterDebtSheet(
+        context,
+        me: _me,
+        otherUid: widget.uid,
+        otherFullName: PersonNames.full(other),
+        otherFirstName: PersonNames.first(other),
+        groups: contactDebtGroups,
+      );
+      if (id == null || !mounted) return;
+      unawaited(HapticFeedback.lightImpact());
+      _toast(BalancesStrings.debtRegistered);
+      _highlight([id]);
+      return;
+    }
     final active = ref.read(activeGroupProvider).value?.id;
     final ids = [
       for (final id in data.groupIds)
@@ -296,6 +323,29 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     });
   }
 
+  Future<void> _editContact() async {
+    final contactId = ContactParty.contactIdOf(widget.uid);
+    if (contactId == null) return;
+    final contact = await ref.read(contactByIdProvider(contactId).future);
+    if (contact == null || !mounted) return;
+    await showContactDialog(context, contact: contact);
+  }
+
+  Future<void> _deleteContact(int balance) async {
+    final contactId = ContactParty.contactIdOf(widget.uid);
+    if (contactId == null) return;
+    final contact = await ref.read(contactByIdProvider(contactId).future);
+    if (contact == null || !mounted) return;
+    final deleted = await showDeleteContactDialog(
+      context,
+      contact: contact,
+      balance: balance,
+    );
+    if (!deleted || !mounted) return;
+    FbuToast.show(context, ContactsStrings.deleted);
+    Navigator.of(context).maybePop();
+  }
+
   String _footnote(UserProfile? other, Map<String, Group> groups) {
     final groupId = _scope.groupId;
     if (groupId == null) return BalancesStrings.historyStartShort;
@@ -322,7 +372,7 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     final padding = MediaQuery.paddingOf(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final me = ref.watch(authStateChangesProvider).value?.uid ?? '';
-    final other = ref.watch(userProfileProvider(widget.uid)).value;
+    final other = ref.watch(partyProfileProvider(widget.uid)).value;
     // Kept loaded for "Recordarle".
     ref.watch(myPaymentAccountsProvider);
     final groups = {
@@ -347,6 +397,7 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     final sub = [
       if (nickname.isNotEmpty) BalancesStrings.handle(nickname),
       if (scopeName.isNotEmpty) scopeName,
+      if (_isContact) ContactsStrings.external,
     ].join(' · ');
     final bottomInset = PersonActionBar.height + padding.bottom;
 
@@ -384,7 +435,7 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
             otherFirst: first,
             onOpen: (item) => _openMovement(item.source, related, other),
           ),
-          if (ledger.balance < 0)
+          if (ledger.balance < 0 && !_isContact)
             PersonAccountsCard(uid: widget.uid, firstName: first),
           const SizedBox(height: BalancesMetrics.sectionGap),
           KeyedSubtree(
@@ -420,7 +471,10 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
       body = GroupsMessage(
         text: BalancesStrings.loadError,
         action: BalancesStrings.retry,
-        onAction: () => ref.invalidate(groupMovementsProvider),
+        onAction: () {
+          ref.invalidate(groupMovementsProvider);
+          ref.invalidate(contactMovementsProvider);
+        },
       );
     } else {
       body = const BalancesSkeleton();
@@ -546,6 +600,31 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
               icon: const Icon(Icons.arrow_back),
             ),
           ),
+          // Deleting needs the balance: only once it is loaded.
+          if (_isContact && ledger != null)
+            Positioned(
+              top: padding.top + BalancesMetrics.headerTopGap,
+              right: BalancesMetrics.backLeft,
+              child: PopupMenuButton<VoidCallback>(
+                tooltip: ContactsStrings.options,
+                icon: Icon(Icons.more_vert, color: tokens.textPrimary),
+                color: tokens.surfaceVariant,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusCard),
+                ),
+                onSelected: (action) => action(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: _editContact,
+                    child: const Text(ContactsStrings.edit),
+                  ),
+                  PopupMenuItem(
+                    value: () => _deleteContact(ledger.balance),
+                    child: const Text(ContactsStrings.delete),
+                  ),
+                ],
+              ),
+            ),
           if (ledger != null && data != null)
             Positioned(
               left: 0,

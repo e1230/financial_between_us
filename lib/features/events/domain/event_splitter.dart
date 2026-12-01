@@ -278,6 +278,9 @@ abstract final class EventSplitter {
   /// Rounded to whole pesos with the largest remainder method (ties go to
   /// the earlier payer), so what `p` owes everybody adds up to exactly
   /// `s − (p's own proportion)`. Payers must add up to [total].
+  ///
+  /// Guests ([EventParticipant.isGuest]) owe nothing: their share stays
+  /// with the payers, and the author may record it in their private ledger.
   static List<EventDebt> debtsOf({
     required int total,
     required List<EventPayer> payers,
@@ -286,7 +289,8 @@ abstract final class EventSplitter {
     if (total <= 0 || payers.isEmpty) return const [];
     final debts = <EventDebt>[];
     for (final p in participants) {
-      if (p.share <= 0) continue;
+      // A guest owes nothing in the group: the payers cover their share.
+      if (p.share <= 0 || p.isGuest) continue;
       final parts = _proportional(p.share, payers, total);
       for (var i = 0; i < payers.length; i++) {
         final creditor = payers[i].uid;

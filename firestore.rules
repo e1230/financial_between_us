@@ -152,8 +152,112 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // users/{uid}/contacts/{contactId}
+      //   → { name, color, createdAt, updatedAt, deletedAt }
+      // People without an account the user keeps debts with (their private
+      // catalog). Only the owner reads and writes them; soft delete with
+      // `deletedAt`, never deleted.
+      match /contacts/{contactId} {
+        function validContact(d) {
+          return d.keys().hasOnly(['name', 'color', 'createdAt', 'updatedAt',
+                                   'deletedAt'])
+            && d.name is string
+            && d.name.trim().size() >= 2
+            && d.name.size() <= 40
+            && d.color is string
+            && d.color.matches('^#[0-9A-Fa-f]{6}$');
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validContact(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.deletedAt == null;
+        // Edits and the soft delete (`deletedAt`, once).
+        allow update: if isOwner(uid)
+          && validContact(request.resource.data)
+          && resource.data.deletedAt == null
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && (request.resource.data.deletedAt == null
+              || request.resource.data.deletedAt == request.time);
+        allow delete: if false;
+      }
+
+      // users/{uid}/contactMovements/{movementId}
+      //   → { type (debt|payment), contactId, debtorUid, creditorUid, amount,
+      //       kind? (direct), eventId?, eventName?, concept, appliedTo?,
+      //       account?, note?, attachment?, date, createdBy, createdAt,
+      //       status (active|deleted), deletedAt? }
+      // The private ledger with the contacts: one party is the owner and the
+      // other `contact:{contactId}`. Only the owner reads and writes it; it
+      // is never notified nor rejected, and its author deletes it (soft
+      // delete).
+      match /contactMovements/{movementId} {
+        function c() {
+          return request.resource.data;
+        }
+
+        function optionalString(field, max) {
+          return !(field in c())
+            || c()[field] == null
+            || (c()[field] is string && c()[field].size() <= max);
+        }
+
+        function contactPath(contactId) {
+          return /databases/$(database)/documents/users/$(uid)/contacts/$(contactId);
+        }
+
+        function validNewContactMovement() {
+          return c().keys().hasOnly(['type', 'contactId', 'debtorUid',
+               'creditorUid', 'amount', 'kind', 'eventId', 'eventName',
+               'concept', 'appliedTo', 'account', 'note', 'attachment', 'date',
+               'createdBy', 'createdAt', 'status'])
+            && c().type in ['debt', 'payment']
+            && c().contactId is string
+            && c().contactId.size() > 0
+            && c().contactId.size() <= 128
+            && exists(contactPath(c().contactId))
+            && ((c().debtorUid == uid
+                  && c().creditorUid == 'contact:' + c().contactId)
+              || (c().creditorUid == uid
+                  && c().debtorUid == 'contact:' + c().contactId))
+            && c().createdBy == uid
+            && c().amount is int
+            && c().amount > 0
+            && c().amount <= 100000000
+            && c().concept is string
+            && c().concept.size() <= 60
+            && optionalString('eventId', 128)
+            && optionalString('eventName', 120)
+            && optionalString('note', 120)
+            && c().date is timestamp
+            && c().createdAt == request.time
+            && c().status == 'active'
+            && (c().type == 'debt'
+              ? c().kind == 'direct'
+                && c().concept.size() > 0
+                && !('appliedTo' in c())
+              : c().appliedTo is list
+                && c().appliedTo.size() <= 50
+                && !('kind' in c()));
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validNewContactMovement();
+        allow update: if isOwner(uid)
+          && resource.data.status == 'active'
+          && c().diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'deletedAt'])
+          && c().status == 'deleted'
+          && c().deletedAt == request.time;
+        allow delete: if false;
+      }
+
       // users/{uid}/auditLog/{logId}: write-only log of the user's own
-      // changes (payment accounts). Same shape as the group log.
+      // changes (payment accounts, contacts and their movements). Same
+      // shape as the group log.
       match /auditLog/{logId} {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid)
@@ -634,7 +738,8 @@ service cloud.firestore {
 
       // groups/{groupId}/events/{eventId}
       //   → { name, description, total, date, createdBy, createdAt, updatedAt,
-      //       payers [{uid, amount}], participants [{uid, share, fixed, note?}],
+      //       payers [{uid, amount}], participants [{uid, share, fixed, note?,
+      //       name?, color?}] (name and color only for a guest),
       //       memberUids, photos [{url, width, height, bytes, label?}],
       //       deleted, deletedAt? }
       // An outing whose bill is split among who took part. Its debts live in
@@ -665,7 +770,10 @@ service cloud.firestore {
             && e().payers.size() <= 10
             && e().participants is list
             && e().participants.size() >= 1
-            && e().participants.size() <= 10
+            // Up to 10 members plus the author's guests (people without an
+            // account, `contact:{id}` with their `name`); `memberUids` keeps
+            // only the members.
+            && e().participants.size() <= 20
             && e().memberUids is list
             && e().memberUids.size() <= 20
             && e().photos is list

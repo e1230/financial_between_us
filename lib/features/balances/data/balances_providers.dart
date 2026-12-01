@@ -3,6 +3,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/data/cloudinary_providers.dart';
 import '../../../core/data/firestore_providers.dart';
 import '../../auth/data/auth_providers.dart';
+import '../../contacts/data/contacts_providers.dart';
+import '../../contacts/domain/contact_party.dart';
 import '../../events/data/events_providers.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/domain/group.dart';
@@ -47,6 +49,7 @@ GroupEventsRepository groupEventsRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 MovementActions movementActions(Ref ref) => MovementActions(
   repository: ref.watch(movementsRepositoryProvider),
+  contacts: ref.watch(contactMovementsRepositoryProvider),
   uploader: ref.watch(receiptUploaderProvider),
 );
 
@@ -169,7 +172,8 @@ Future<BalancesOverview> balancesOverview(Ref ref, BalancesScope scope) async {
 }
 
 /// The signed-in user's ledger with [otherUid] across the groups of
-/// [scope].
+/// [scope]. With a contact ([ContactParty]) it is the private contacts
+/// ledger, whatever the scope.
 @Riverpod(retry: _noRetry)
 Future<PersonLedger> personLedger(
   Ref ref,
@@ -178,7 +182,9 @@ Future<PersonLedger> personLedger(
 ) async {
   final user = await ref.watch(authStateChangesProvider.future);
   final me = user?.uid ?? '';
-  final inputs = await ref.watch(scopeLedgerInputsProvider(scope).future);
+  final inputs = ContactParty.isContact(otherUid)
+      ? [await ref.watch(contactsLedgerInputProvider.future)]
+      : await ref.watch(scopeLedgerInputsProvider(scope).future);
   final perGroup = <String, PairLedger>{};
   for (final input in inputs) {
     final ledger = PairLedger.compute(
@@ -229,7 +235,8 @@ final class PairHistoryState {
 /// The history of the signed-in user with [otherUid] in [scope], loaded a
 /// page at a time ([historyPageSize] movements) so the server only sends
 /// what the user scrolls to. The newest page stays live (new, rejected and
-/// deleted movements show up at once); older pages are read once.
+/// deleted movements show up at once); older pages are read once. With a
+/// contact ([ContactParty]) it reads the private contacts ledger.
 @Riverpod(retry: _noRetry)
 class PairHistory extends _$PairHistory {
   MovementPage _live = MovementPage.empty;
@@ -259,14 +266,23 @@ class PairHistory extends _$PairHistory {
       return;
     }
     _me = user.uid;
-    final pages = ref
-        .watch(movementsRepositoryProvider)
-        .watchPairHistory(
-          me: _me,
-          other: otherUid,
-          groupId: scope.groupId,
-          limit: historyPageSize,
-        );
+    final contactId = ContactParty.contactIdOf(otherUid);
+    final pages = contactId != null
+        ? ref
+              .watch(contactMovementsRepositoryProvider)
+              .watchHistory(
+                uid: _me,
+                contactId: contactId,
+                limit: historyPageSize,
+              )
+        : ref
+              .watch(movementsRepositoryProvider)
+              .watchPairHistory(
+                me: _me,
+                other: otherUid,
+                groupId: scope.groupId,
+                limit: historyPageSize,
+              );
     await for (final page in pages) {
       final ids = {for (final m in page.items) m.id};
       for (final m in _live.items) {
@@ -302,13 +318,23 @@ class PairHistory extends _$PairHistory {
     _loadMoreFailed = false;
     state = AsyncData(_compose());
     try {
-      final page = await _repository.fetchPairHistory(
-        me: _me,
-        other: otherUid,
-        groupId: scope.groupId,
-        limit: historyPageSize,
-        after: cursor,
-      );
+      final contactId = ContactParty.contactIdOf(otherUid);
+      final page = contactId != null
+          ? await ref
+                .read(contactMovementsRepositoryProvider)
+                .fetchHistory(
+                  uid: _me,
+                  contactId: contactId,
+                  limit: historyPageSize,
+                  after: cursor,
+                )
+          : await _repository.fetchPairHistory(
+              me: _me,
+              other: otherUid,
+              groupId: scope.groupId,
+              limit: historyPageSize,
+              after: cursor,
+            );
       final live = {for (final m in _live.items) m.id};
       for (final m in page.items) {
         if (!live.contains(m.id)) _older[m.id] = m;

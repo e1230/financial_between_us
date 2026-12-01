@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../auth/data/auth_providers.dart';
+import '../../../contacts/data/contacts_providers.dart';
+import '../../../contacts/domain/contact_party.dart';
 import '../../../groups/data/groups_providers.dart';
 import '../../../groups/domain/group.dart';
-import '../../../profile/data/profile_providers.dart';
 import '../../../profile/domain/user_profile.dart';
+import '../../domain/ledger_movement.dart';
 import '../../data/balances_providers.dart';
 import '../../domain/balances_overview.dart';
 import '../../domain/balances_scope.dart';
@@ -18,10 +20,11 @@ import '../sheets/balances_sheet.dart';
 import '../widgets/balances_card.dart';
 import '../widgets/balances_skeleton.dart';
 import '../widgets/person_avatar.dart';
+import '../widgets/section_label.dart';
 import 'quick_movement_kind.dart';
 
 /// The person chosen in [showPersonPicker], with what is needed to open the
-/// payment or debt sheet.
+/// payment or debt sheet: a member of the active group or a contact.
 final class PickedPerson {
   const PickedPerson({
     required this.me,
@@ -31,18 +34,23 @@ final class PickedPerson {
   });
 
   final String me;
-  final Group group;
+
+  /// The active group, or `null` for a contact (who is in no group).
+  final Group? group;
   final UserProfile? profile;
 
-  /// The user's ledger with them in [group].
+  /// The user's ledger with them in [group] (or in the contacts ledger).
   final PairLedger ledger;
 
   String get uid => ledger.other;
+
+  bool get isContact => ContactParty.isContact(uid);
 }
 
-/// Lets the user pick, in the active group, who paid them ([kind] income:
-/// people who owe them), whom they paid (payment: people they owe) or whom
-/// the debt is with (debt: every active member). `null` when dismissed.
+/// Lets the user pick, in the active group and among their contacts, who
+/// paid them ([kind] income: people who owe them), whom they paid
+/// (payment: people they owe) or whom the debt is with (debt: every active
+/// member and contact). `null` when dismissed.
 Future<PickedPerson?> showPersonPicker(
   BuildContext context, {
   required QuickMovementKind kind,
@@ -66,77 +74,128 @@ class _PersonPicker extends ConsumerWidget {
       QuickMovementKind.payment => BalancesStrings.whoDidYouPay,
       QuickMovementKind.debt => BalancesStrings.whoIsTheDebtWith,
     };
-    if (group == null) {
-      return BalancesSheetFrame(title: title, children: const []);
-    }
-
-    final inputsAsync = ref.watch(
-      scopeLedgerInputsProvider(BalancesScope.group(group.id)),
+    PickedPerson pick(
+      String uid,
+      UserProfile? profile,
+      Group? inGroup,
+      List<LedgerMovement> movements,
+    ) => PickedPerson(
+      me: me,
+      group: inGroup,
+      profile: profile,
+      ledger: PairLedger.compute(me: me, other: uid, movements: movements),
     );
-    final inputs = inputsAsync.value;
-    final Widget content;
-    if (inputs != null) {
-      final movements = [for (final i in inputs) ...i.movements];
-      final overview = BalancesOverview.compute(me: me, groups: inputs);
-      final balances = {
-        for (final p in [
-          ...overview.owedToMe,
-          ...overview.iOwe,
-          ...overview.settled,
-        ])
-          p.uid: p.balance,
-      };
-      final uids = switch (kind) {
-        QuickMovementKind.income => [for (final p in overview.owedToMe) p.uid],
-        QuickMovementKind.payment => [for (final p in overview.iOwe) p.uid],
-        QuickMovementKind.debt => [
+
+    /// Who [kind] offers among the people of [overview]; [everyone] for a
+    /// debt.
+    List<String> offered(BalancesOverview overview, List<String> everyone) =>
+        switch (kind) {
+          QuickMovementKind.income => [
+            for (final p in overview.owedToMe) p.uid,
+          ],
+          QuickMovementKind.payment => [for (final p in overview.iOwe) p.uid],
+          QuickMovementKind.debt => everyone,
+        };
+
+    Map<String, int> balancesOf(BalancesOverview overview) => {
+      for (final p in [
+        ...overview.owedToMe,
+        ...overview.iOwe,
+        ...overview.settled,
+      ])
+        p.uid: p.balance,
+    };
+
+    final Widget? groupContent;
+    if (group == null) {
+      groupContent = null;
+    } else {
+      final inputsAsync = ref.watch(
+        scopeLedgerInputsProvider(BalancesScope.group(group.id)),
+      );
+      final inputs = inputsAsync.value;
+      if (inputs != null) {
+        final movements = [for (final i in inputs) ...i.movements];
+        final overview = BalancesOverview.compute(me: me, groups: inputs);
+        final balances = balancesOf(overview);
+        final uids = offered(overview, [
           for (final uid in group.memberUids)
             if (uid != me) uid,
-        ],
-      };
-      content = uids.isEmpty
-          ? Text(switch (kind) {
-              QuickMovementKind.income => BalancesStrings.nobodyOwesYou(
-                group.name,
-              ),
-              QuickMovementKind.payment => BalancesStrings.youOweNobody(
-                group.name,
-              ),
-              QuickMovementKind.debt => BalancesStrings.noOtherMembers(
-                group.name,
-              ),
-            }, style: styles.body)
-          : BalancesCard(
-              children: [
-                for (final uid in uids)
-                  _PersonOption(
-                    uid: uid,
-                    balance: balances[uid] ?? 0,
-                    onPick: (profile) => Navigator.of(context).pop(
-                      PickedPerson(
-                        me: me,
-                        group: group,
-                        profile: profile,
-                        ledger: PairLedger.compute(
-                          me: me,
-                          other: uid,
-                          movements: movements,
-                        ),
-                      ),
+        ]);
+        groupContent = uids.isEmpty
+            ? Text(switch (kind) {
+                QuickMovementKind.income => BalancesStrings.nobodyOwesYou(
+                  group.name,
+                ),
+                QuickMovementKind.payment => BalancesStrings.youOweNobody(
+                  group.name,
+                ),
+                QuickMovementKind.debt => BalancesStrings.noOtherMembers(
+                  group.name,
+                ),
+              }, style: styles.body)
+            : BalancesCard(
+                children: [
+                  for (final uid in uids)
+                    _PersonOption(
+                      uid: uid,
+                      balance: balances[uid] ?? 0,
+                      onPick: (profile) =>
+                          Navigator.of(context)
+                              .pop(pick(uid, profile, group, movements)),
                     ),
-                  ),
+                ],
+              );
+      } else if (inputsAsync.hasError) {
+        groupContent = Text(BalancesStrings.loadError, style: styles.body);
+      } else {
+        groupContent = const BalancesSkeleton();
+      }
+    }
+
+    // The contacts only show up when there is someone to offer.
+    final contactsInput = ref.watch(contactsLedgerInputProvider).value;
+    final Widget? contactsContent;
+    if (contactsInput == null) {
+      contactsContent = null;
+    } else {
+      final overview = BalancesOverview.compute(
+        me: me,
+        groups: [contactsInput],
+      );
+      final balances = balancesOf(overview);
+      final ids = offered(overview, contactsInput.memberUids);
+      contactsContent = ids.isEmpty
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel(BalancesStrings.contactsSection),
+                BalancesCard(
+                  children: [
+                    for (final id in ids)
+                      _PersonOption(
+                        uid: id,
+                        balance: balances[id] ?? 0,
+                        onPick: (profile) => Navigator.of(
+                          context,
+                        ).pop(pick(id, profile, null, contactsInput.movements)),
+                      ),
+                  ],
+                ),
               ],
             );
-    } else if (inputsAsync.hasError) {
-      content = Text(BalancesStrings.loadError, style: styles.body);
-    } else {
-      content = const BalancesSkeleton();
     }
 
     return BalancesSheetFrame(
       title: title,
-      subtitle: BalancesStrings.inGroup(group.name),
-      children: [content],
+      subtitle: group == null ? null : BalancesStrings.inGroup(group.name),
+      children: [
+        ?groupContent,
+        if (groupContent != null && contactsContent != null)
+          const SizedBox(height: BalancesMetrics.sectionGap),
+        ?contactsContent,
+      ],
     );
   }
 }
@@ -156,7 +215,7 @@ class _PersonOption extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final styles = BalancesTextStyles.of(context);
-    final profile = ref.watch(userProfileProvider(uid)).value;
+    final profile = ref.watch(partyProfileProvider(uid)).value;
     final nickname = PersonNames.nickname(profile);
     final detail = [
       if (nickname.isNotEmpty) BalancesStrings.handle(nickname),

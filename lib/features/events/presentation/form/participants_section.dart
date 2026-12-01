@@ -12,7 +12,8 @@ import 'participant_row.dart';
 
 /// "PARTICIPANTES · N DE M" with "Marcar todos" (while someone is missing)
 /// or "Partes iguales" (with shares set by hand), and a card with every
-/// member of the group.
+/// member of the group, the guests (people without an account) and
+/// "Agregar persona externa".
 class ParticipantsSection extends StatelessWidget {
   const ParticipantsSection({
     super.key,
@@ -23,6 +24,7 @@ class ParticipantsSection extends StatelessWidget {
     required this.enabled,
     required this.onChanged,
     required this.onEditShare,
+    required this.onAddGuest,
   });
 
   final EventDraft draft;
@@ -35,17 +37,23 @@ class ParticipantsSection extends StatelessWidget {
   final ValueChanged<EventDraft> onChanged;
   final ValueChanged<String> onEditShare;
 
+  /// Opens the picker of guests; `null` hides the row.
+  final VoidCallback? onAddGuest;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final styles = EventsTextStyles.of(context);
-    final checkedCount = members.where(draft.isChecked).length;
+    final guests = [for (final g in draft.guests) g.uid];
+    final people = [...members, ...guests];
+    final membersChecked = members.where(draft.isChecked).length;
+    final checkedCount = membersChecked + guests.length;
     final String? link;
     final VoidCallback? onLink;
     if (draft.hasFixed) {
       link = EventsStrings.equalShares;
       onLink = () => onChanged(draft.equalShares());
-    } else if (checkedCount < members.length) {
+    } else if (membersChecked < members.length) {
       link = EventsStrings.checkAll;
       onLink = () => onChanged(
         draft.copyWith(
@@ -61,11 +69,18 @@ class ParticipantsSection extends StatelessWidget {
       onLink = null;
     }
 
+    final divider = Divider(
+      height: 1,
+      thickness: 1,
+      indent: EventsMetrics.participantDividerInset,
+      color: tokens.border,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionLabel(
-          EventsStrings.participantsSection(checkedCount, members.length),
+          EventsStrings.participantsSection(checkedCount, people.length),
           trailing: link == null
               ? null
               : TextButton(
@@ -85,40 +100,74 @@ class ParticipantsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < members.length; i++) ...[
-                if (i > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: EventsMetrics.participantDividerInset,
-                    color: tokens.border,
-                  ),
+              for (var i = 0; i < people.length; i++) ...[
+                if (i > 0) divider,
                 ParticipantRow(
-                  key: ValueKey(members[i]),
-                  uid: members[i],
+                  key: ValueKey(people[i]),
+                  uid: people[i],
                   me: me,
-                  checked: draft.isChecked(members[i]),
-                  share: split.shareOf(members[i]) ?? 0,
-                  fixed: draft.fixed.containsKey(members[i]),
-                  note: draft.notes[members[i]],
-                  marks: draft.marksCount[members[i]] ?? 0,
-                  consumed: draft.consumed[members[i]] ?? 0,
+                  checked: draft.isChecked(people[i]),
+                  share: split.shareOf(people[i]) ?? 0,
+                  fixed: draft.fixed.containsKey(people[i]),
+                  note: draft.notes[people[i]],
+                  marks: draft.marksCount[people[i]] ?? 0,
+                  consumed: draft.consumed[people[i]] ?? 0,
                   onToggle: enabled
                       ? () {
-                          final uid = members[i];
+                          final uid = people[i];
                           if (draft.isChecked(uid) && draft.hasMarks(uid)) {
-                            FbuToast.show(context, EventsStrings.hasMarks);
+                            FbuToast.show(
+                              context,
+                              draft.isGuest(uid)
+                                  ? EventsStrings.guestHasMarks
+                                  : EventsStrings.hasMarks,
+                            );
                             return;
                           }
                           onChanged(draft.toggle(uid));
                         }
                       : null,
-                  onEditShare: enabled ? () => onEditShare(members[i]) : null,
+                  onEditShare: enabled ? () => onEditShare(people[i]) : null,
+                ),
+              ],
+              if (onAddGuest case final onAdd?) ...[
+                divider,
+                InkWell(
+                  onTap: enabled ? onAdd : null,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: EventsMetrics.participantMinHeight,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: tokens.space2),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.person_add_alt_1_outlined,
+                            color: enabled
+                                ? tokens.textPrimary
+                                : tokens.textDisabled,
+                          ),
+                          SizedBox(width: tokens.space2),
+                          Expanded(
+                            child: Text(
+                              EventsStrings.addGuest,
+                              style: styles.link,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ],
           ),
         ),
+        if (guests.isNotEmpty) ...[
+          SizedBox(height: tokens.space1),
+          Text(EventsStrings.guestsNotice, style: styles.caption),
+        ],
       ],
     );
   }

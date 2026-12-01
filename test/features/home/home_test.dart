@@ -21,6 +21,7 @@ import 'package:financial_between_us/features/home/presentation/widgets/ring_ava
 import 'package:financial_between_us/features/profile/data/profile_providers.dart';
 import 'package:financial_between_us/features/profile/domain/user_profile.dart';
 import 'package:financial_between_us/features/profile/presentation/profile_screen.dart';
+import 'package:financial_between_us/features/contacts/data/contacts_providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/contacts_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/group_fakes.dart';
 import '../../support/ledger_builders.dart';
@@ -214,6 +216,12 @@ void main() {
           ),
           inviteBaseUrlProvider.overrideWithValue(inviteBase),
           shareServiceProvider.overrideWithValue(share),
+          contactsRepositoryProvider.overrideWithValue(
+            FakeContactsRepository(),
+          ),
+          contactMovementsRepositoryProvider.overrideWithValue(
+            FakeContactMovementsRepository(),
+          ),
           movementsRepositoryProvider.overrideWithValue(movements),
           userProfileRepositoryProvider.overrideWithValue(
             FakeUserProfileRepository(

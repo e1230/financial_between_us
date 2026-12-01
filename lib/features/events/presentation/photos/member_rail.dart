@@ -5,8 +5,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../balances/presentation/balances_format.dart';
 import '../../../balances/presentation/widgets/person_avatar.dart';
-import '../../../profile/data/profile_providers.dart';
-import '../event_labels.dart';
+import '../event_guests.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
@@ -76,9 +75,9 @@ class _RailMember extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final styles = EventsTextStyles.of(context);
-    final profile = ref.watch(userProfileProvider(uid)).value;
+    final profile = eventPersonOf(context, ref, uid);
     final color = Color(profile?.colorValue ?? tokens.accent.toARGB32());
-    final first = firstNameOf(ref, uid, me: me);
+    final first = eventFirstNameOf(context, ref, uid, me: me);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? EventsMetrics.reducedFade
         : EventsMetrics.editedFade;

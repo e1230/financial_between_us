@@ -6,6 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/fbu_secondary_button.dart';
+import '../../contacts/data/contacts_providers.dart';
+import '../../contacts/domain/contact_party.dart';
+import '../../contacts/presentation/dialogs/contact_dialog.dart';
+import '../../contacts/presentation/contacts_strings.dart';
+import '../../contacts/presentation/widgets/contacts_empty_view.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/presentation/widgets/groups_message.dart';
 import '../../home/presentation/widgets/arc_background.dart';
@@ -51,8 +57,16 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
     super.dispose();
   }
 
-  void _open(BalancesScope scope, PersonBalance person) =>
-      context.push(AppRoutes.personBalanceFor(person.uid, scope.param));
+  void _open(BalancesScope scope, PersonBalance person) {
+    final contactId = ContactParty.contactIdOf(person.uid);
+    context.push(
+      contactId != null
+          ? AppRoutes.contactBalanceFor(contactId)
+          : AppRoutes.personBalanceFor(person.uid, scope.param),
+    );
+  }
+
+  Future<void> _addContact() => showContactDialog(context);
 
   @override
   Widget build(BuildContext context) {
@@ -63,12 +77,24 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
 
     final active = ref.watch(activeGroupProvider).value;
     final tab = ref.watch(selectedBalancesTabProvider);
+    final isExternal = tab == BalancesTab.external;
     final scope = tab == BalancesTab.group && active != null
         ? BalancesScope.group(active.id)
         : const BalancesScope.all();
+    final selectedTab = isExternal
+        ? BalancesTab.external
+        : scope.isAll
+        ? BalancesTab.all
+        : BalancesTab.group;
     final groups = ref.watch(myGroupsProvider).value ?? const [];
     final groupNames = {for (final g in groups) g.id: g.name};
-    final overviewAsync = ref.watch(balancesOverviewProvider(scope));
+    final overviewAsync = isExternal
+        ? ref.watch(contactsOverviewProvider)
+        : ref.watch(balancesOverviewProvider(scope));
+    // Without contacts the tab invites to add the first one.
+    final hasContacts =
+        !isExternal ||
+        (ref.watch(myContactsProvider).value?.isNotEmpty ?? true);
     final overview =
         overviewAsync.value ?? (overviewAsync.isLoading ? _last : null);
     if (overviewAsync.hasValue) _last = overviewAsync.value;
@@ -86,22 +112,33 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
     final headerMin = headerMax - collapseBy;
 
     final Widget body;
-    if (overview != null) {
-      final scopeName = scope.isAll
+    if (overview != null && !hasContacts) {
+      body = ContactsEmptyView(onAdd: _addContact);
+    } else if (overview != null) {
+      final scopeName = isExternal
+          ? BalancesStrings.externalScope
+          : scope.isAll
           ? BalancesStrings.groupsScope(overview.groupCount)
           : active?.name ?? '';
       body = _Content(
         overview: overview,
-        scope: scope,
+        tab: selectedTab,
+        isAllGroups: !isExternal && scope.isAll,
         scopeName: scopeName,
         groupNames: groupNames,
         onOpen: (person) => _open(scope, person),
+        onAddContact: isExternal ? _addContact : null,
       );
     } else if (overviewAsync.hasError) {
       body = GroupsMessage(
         text: BalancesStrings.loadError,
         action: BalancesStrings.retry,
         onAction: () {
+          if (isExternal) {
+            ref.invalidate(contactMovementsProvider);
+            ref.invalidate(contactsCatalogProvider);
+            return;
+          }
           ref.invalidate(groupMovementsProvider);
           ref.invalidate(myGroupsProvider);
         },
@@ -143,7 +180,9 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                           ? overviewAsync.hasError
                                 ? 'error'
                                 : 'loading'
-                          : 'content',
+                          : hasContacts
+                          ? 'content'
+                          : 'no-contacts',
                     ),
                     child: body,
                   ),
@@ -201,9 +240,7 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                         ),
                         child: BalancesTabs(
                           groupName: active?.name,
-                          selected: scope.isAll
-                              ? BalancesTab.all
-                              : BalancesTab.group,
+                          selected: selectedTab,
                           onSelect: (tab) => ref
                               .read(selectedBalancesTabProvider.notifier)
                               .select(tab),
@@ -224,17 +261,23 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
 class _Content extends StatelessWidget {
   const _Content({
     required this.overview,
-    required this.scope,
+    required this.tab,
+    required this.isAllGroups,
     required this.scopeName,
     required this.groupNames,
     required this.onOpen,
+    this.onAddContact,
   });
 
   final BalancesOverview overview;
-  final BalancesScope scope;
+  final BalancesTab tab;
+  final bool isAllGroups;
   final String scopeName;
   final Map<String, String> groupNames;
   final ValueChanged<PersonBalance> onOpen;
+
+  /// "Agregar persona" below the lists (only in "Externos").
+  final VoidCallback? onAddContact;
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +288,7 @@ class _Content extends StatelessWidget {
         : SettledSection(
             people: o.settled,
             scopeName: scopeName,
-            isAllGroups: scope.isAll,
+            isAllGroups: isAllGroups,
             groupNames: groupNames,
             onOpen: onOpen,
           );
@@ -265,7 +308,7 @@ class _Content extends StatelessWidget {
             children: [...previous, ?current],
           ),
           child: Column(
-            key: ValueKey(scope),
+            key: ValueKey(tab),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (o.isAllClear) AllClearView(scopeName: scopeName),
@@ -273,7 +316,7 @@ class _Content extends StatelessWidget {
                 PersonSection(
                   label: BalancesStrings.owedSection(o.owedToMe.length),
                   people: o.owedToMe,
-                  isAllGroups: scope.isAll,
+                  isAllGroups: isAllGroups,
                   groupNames: groupNames,
                   onOpen: onOpen,
                 ),
@@ -283,7 +326,7 @@ class _Content extends StatelessWidget {
                 PersonSection(
                   label: BalancesStrings.oweSection(o.iOwe.length),
                   people: o.iOwe,
-                  isAllGroups: scope.isAll,
+                  isAllGroups: isAllGroups,
                   groupNames: groupNames,
                   onOpen: onOpen,
                   firstIndex: o.owedToMe.length,
@@ -293,6 +336,13 @@ class _Content extends StatelessWidget {
                 if (!o.isAllClear)
                   const SizedBox(height: BalancesMetrics.sectionGap),
                 settled,
+              ],
+              if (onAddContact case final onAdd?) ...[
+                const SizedBox(height: BalancesMetrics.sectionGap),
+                FbuSecondaryButton(
+                  onPressed: onAdd,
+                  child: const Text(ContactsStrings.add),
+                ),
               ],
             ],
           ),

@@ -6,7 +6,8 @@ import '../../../../core/theme/user_palette.dart';
 import '../../../../core/widgets/fbu_checkbox.dart';
 import '../../../balances/presentation/balances_format.dart';
 import '../../../balances/presentation/widgets/person_avatar.dart';
-import '../../../profile/data/profile_providers.dart';
+import '../../../contacts/domain/contact_party.dart';
+import '../event_guests.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
@@ -15,7 +16,9 @@ import 'share_button.dart';
 /// A member in "PARTICIPANTES": the checkbox, the avatar, the name ("Tú"),
 /// "@usuario" (or "tu parte", or "Editado" and the note) and their share,
 /// which counts to its new value and opens the sheet to set it by hand.
-/// Unchecked, the row is dimmed and shows "—".
+/// Unchecked, the row is dimmed and shows "—". A guest (a person without
+/// an account, from `EventGuestsScope`) says "Persona externa"; unchecking
+/// them removes them.
 class ParticipantRow extends ConsumerWidget {
   const ParticipantRow({
     super.key,
@@ -53,7 +56,8 @@ class ParticipantRow extends ConsumerWidget {
     final fade = reduceMotion
         ? EventsMetrics.reducedFade
         : EventsMetrics.editedFade;
-    final profile = ref.watch(userProfileProvider(uid)).value;
+    final profile = eventPersonOf(context, ref, uid);
+    final isGuest = ContactParty.isContact(uid);
     final isMe = uid == me;
     final name = isMe ? EventsStrings.you : PersonNames.full(profile);
     final nickname = PersonNames.nickname(profile);
@@ -100,6 +104,8 @@ class ParticipantRow extends ConsumerWidget {
                 ? EventsStrings.marksOnPhotos(marks, consumed)
                 : isMe
                 ? EventsStrings.yourShare
+                : isGuest
+                ? EventsStrings.guest
                 : nickname.isEmpty
                 ? ''
                 : EventsStrings.handle(nickname),
@@ -131,12 +137,15 @@ class ParticipantRow extends ConsumerWidget {
           Expanded(
             child: Semantics(
               checked: checked,
-              label: EventsStrings.participantLabel(
-                name: name,
-                checked: checked,
-                share: checked ? share : null,
-                edited: edited,
-              ),
+              label: [
+                EventsStrings.participantLabel(
+                  name: name,
+                  checked: checked,
+                  share: checked ? share : null,
+                  edited: edited,
+                ),
+                if (isGuest) EventsStrings.guest,
+              ].join(', '),
               excludeSemantics: true,
               child: InkWell(
                 onTap: onToggle,

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/money_format.dart';
-import '../../../profile/data/profile_providers.dart';
+import '../../../contacts/data/contacts_providers.dart';
 import '../../domain/balances_overview.dart';
 import '../balances_format.dart';
 import '../balances_metrics.dart';
@@ -56,7 +56,7 @@ class PersonRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final styles = BalancesTextStyles.of(context);
-    final profile = ref.watch(userProfileProvider(person.uid)).value;
+    final profile = ref.watch(partyProfileProvider(person.uid)).value;
     final name = PersonNames.full(profile);
     final nickname = PersonNames.nickname(profile);
     final handle = nickname.isEmpty ? '' : BalancesStrings.handle(nickname);

@@ -1,11 +1,13 @@
 import 'package:financial_between_us/core/router/app_router.dart';
 import 'package:financial_between_us/core/widgets/fbu_primary_button.dart';
 import 'package:financial_between_us/features/balances/domain/ledger_movement.dart';
+import 'package:financial_between_us/features/contacts/domain/contact_party.dart';
 import 'package:financial_between_us/features/events/presentation/form/event_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/contacts_fakes.dart';
 import '../../support/events_fakes.dart';
 import '../../support/movements_fakes.dart';
 import '../balances/balances_harness.dart';
@@ -236,6 +238,51 @@ void main() {
       // The form is replaced by the detail.
       expect(find.byType(EventFormScreen), findsNothing);
       expect(find.text('Asado donde Feli'), findsOneWidget);
+    });
+
+    testWidgets('a guest takes part, owes nothing and the author records it', (
+      tester,
+    ) async {
+      final harness = await pumpBalances(
+        tester,
+        location: AppRoutes.newEvent,
+        movements: FakeMovementsRepository(sampleEventMovements()),
+        events: sampleEvents(),
+        contacts: const [sampleCarlos],
+      );
+      await fill(tester);
+      await tapAndSettle(tester, find.text('Agregar persona externa').first);
+      await tapAndSettle(tester, find.text('Tío Carlos'));
+      expect(find.text('PARTICIPANTES · 2 DE 10'), findsOneWidget);
+      expect(find.text('Persona externa'), findsOneWidget);
+      expect(find.textContaining('no genera deudas'), findsOneWidget);
+
+      await tapAndSettle(tester, find.text('Crear evento'));
+      // The user paid and only the guest took part with them: no debts.
+      expect(harness.events.calls, ['create:ev1']);
+      expect(harness.events.written['ev1'], isEmpty);
+      final carlos = ContactParty.idOf(sampleCarlos.id);
+      final event = harness.events.eventOf('ev1')!;
+      expect(event.memberUids, [sampleMe]);
+      expect(event.guests.single.uid, carlos);
+      expect(event.guests.single.name, 'Tío Carlos');
+      expect(event.shareOf(carlos), 90000);
+
+      // The detail shows the guest; the author registers their debt.
+      expect(find.text('PERSONAS EXTERNAS · 1'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Tío Carlos'));
+      expect(find.text('Registrar deuda'), findsWidgets);
+      await tapAndSettle(
+        tester,
+        find.widgetWithText(FbuPrimaryButton, 'Registrar deuda'),
+      );
+      final debt = harness.contactMovements.movements.single;
+      expect(debt.debtorUid, carlos);
+      expect(debt.amount, 90000);
+      expect(debt.eventId, 'ev1');
+      expect(debt.concept, 'Asado donde Feli');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a share set by hand and "Partes iguales"', (tester) async {

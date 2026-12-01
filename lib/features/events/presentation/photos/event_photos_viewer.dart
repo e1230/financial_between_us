@@ -6,7 +6,6 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../auth/data/auth_providers.dart';
 import '../../../balances/presentation/balances_format.dart';
-import '../../../profile/data/profile_providers.dart';
 import '../../data/events_providers.dart';
 import '../../data/photo_crop.dart';
 import '../../domain/group_event.dart';
@@ -14,6 +13,7 @@ import '../../domain/photo_marks.dart';
 import '../events_metrics.dart';
 import '../events_strings.dart';
 import '../events_text_styles.dart';
+import '../event_guests.dart';
 import '../widgets/event_cover.dart';
 import 'editor_mark.dart';
 import 'marks_painter.dart';
@@ -64,62 +64,65 @@ class _EventPhotosViewerState extends ConsumerState<EventPhotosViewer> {
 
     return Scaffold(
       backgroundColor: tokens.brandBackground,
-      body: Column(
-        children: [
-          SizedBox(height: padding.top),
-          SizedBox(
-            height: EventsMetrics.formBarHeight,
-            child: Row(
-              children: [
-                SizedBox(width: tokens.space1),
-                IconButton(
-                  tooltip: EventsStrings.close,
-                  color: tokens.textPrimary,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.close),
-                ),
-                Expanded(
-                  child: Text(
-                    photos.length > 1
-                        ? EventsStrings.photoPage(index, photos.length)
-                        : EventsStrings.photosTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: styles.barTitle,
-                  ),
-                ),
-                if (canEdit)
+      body: EventGuestsScope(
+        guests: EventGuestsScope.profilesOf(event?.participants ?? const []),
+        child: Column(
+          children: [
+            SizedBox(height: padding.top),
+            SizedBox(
+              height: EventsMetrics.formBarHeight,
+              child: Row(
+                children: [
+                  SizedBox(width: tokens.space1),
                   IconButton(
-                    tooltip: EventsStrings.editPhotos,
+                    tooltip: EventsStrings.close,
                     color: tokens.textPrimary,
-                    onPressed: () => context.push(
-                      AppRoutes.editEventFor(widget.groupId, widget.eventId),
-                    ),
-                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.close),
                   ),
-                SizedBox(width: tokens.space1),
-              ],
+                  Expanded(
+                    child: Text(
+                      photos.length > 1
+                          ? EventsStrings.photoPage(index, photos.length)
+                          : EventsStrings.photosTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: styles.barTitle,
+                    ),
+                  ),
+                  if (canEdit)
+                    IconButton(
+                      tooltip: EventsStrings.editPhotos,
+                      color: tokens.textPrimary,
+                      onPressed: () => context.push(
+                        AppRoutes.editEventFor(widget.groupId, widget.eventId),
+                      ),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                  SizedBox(width: tokens.space1),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: photos.isEmpty
-                ? const SizedBox()
-                : PageView.builder(
-                    controller: _pages,
-                    itemCount: photos.length,
-                    onPageChanged: (i) => setState(() => _index = i),
-                    itemBuilder: (context, i) => _ViewerPage(
-                      photo: photos[i],
-                      me: me,
-                      heroTag: i == 0 && event != null
-                          ? eventCoverTag(event.id)
-                          : null,
+            Expanded(
+              child: photos.isEmpty
+                  ? const SizedBox()
+                  : PageView.builder(
+                      controller: _pages,
+                      itemCount: photos.length,
+                      onPageChanged: (i) => setState(() => _index = i),
+                      itemBuilder: (context, i) => _ViewerPage(
+                        photo: photos[i],
+                        me: me,
+                        heroTag: i == 0 && event != null
+                            ? eventCoverTag(event.id)
+                            : null,
+                      ),
                     ),
-                  ),
-          ),
-          if (photos.isNotEmpty)
-            _Legend(photos: photos, me: me, bottom: padding.bottom),
-        ],
+            ),
+            if (photos.isNotEmpty)
+              _Legend(photos: photos, me: me, bottom: padding.bottom),
+          ],
+        ),
       ),
     );
   }
@@ -167,9 +170,9 @@ class _ViewerPageState extends ConsumerState<_ViewerPage> {
     ];
     String firstOf(String uid) => uid == widget.me
         ? EventsStrings.you
-        : PersonNames.first(ref.watch(userProfileProvider(uid)).value);
+        : PersonNames.first(eventPersonOf(context, ref, uid));
     Color colorOf(String uid) {
-      final value = ref.watch(userProfileProvider(uid)).value?.colorValue;
+      final value = eventPersonOf(context, ref, uid)?.colorValue;
       return value == null ? tokens.accent : Color(value);
     }
 
@@ -290,7 +293,7 @@ class _Legend extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Color(
-                        ref.watch(userProfileProvider(uid)).value?.colorValue ??
+                        eventPersonOf(context, ref, uid)?.colorValue ??
                             tokens.accent.toARGB32(),
                       ),
                     ),
@@ -302,7 +305,7 @@ class _Legend extends ConsumerWidget {
                         uid == me
                             ? EventsStrings.you
                             : PersonNames.full(
-                                ref.watch(userProfileProvider(uid)).value,
+                                eventPersonOf(context, ref, uid),
                               ),
                         counts[uid] ?? 0,
                         amount,

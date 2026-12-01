@@ -5,6 +5,9 @@ enum BalancesTab {
 
   /// Every group of the user.
   all,
+
+  /// The user's contacts (people without an account), outside any group.
+  external,
 }
 
 /// Which groups a balance covers: one group or all the user's groups.
