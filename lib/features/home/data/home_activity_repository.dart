@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import '../../balances/data/group_events_repository.dart';
+import '../../balances/data/group_outings_repository.dart';
 import '../../balances/data/movements_repository.dart';
 import '../../balances/domain/ledger_movement.dart';
-import '../../events/domain/group_event.dart';
+import '../../outings/domain/group_outing.dart';
 import '../domain/activity_period.dart';
 import '../domain/activity_series_builder.dart';
 
@@ -21,18 +21,18 @@ abstract interface class HomeActivityRepository {
 
 /// The chart computed from the live active movements of the group (the
 /// same stream the balances use) and, for "Pagado", what the user put to
-/// pay the bill of each event; recomputed on every change: balances are
+/// pay the bill of each outing; recomputed on every change: balances are
 /// computed, never stored.
 // TODO: if the volume grows, use aggregates.
 class MovementsHomeActivityRepository implements HomeActivityRepository {
   MovementsHomeActivityRepository(
     this._movements, {
-    this._events,
+    this._outings,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final MovementsRepository _movements;
-  final GroupEventsRepository? _events;
+  final GroupOutingsRepository? _outings;
   final DateTime Function() _clock;
 
   @override
@@ -43,27 +43,27 @@ class MovementsHomeActivityRepository implements HomeActivityRepository {
   }) {
     ActivitySeries series(
       List<LedgerMovement> movements,
-      List<GroupEvent> events,
+      List<GroupOuting> outings,
     ) => activitySeriesOf(
       uid: uid,
       movements: movements,
       period: period,
       now: _clock(),
       billsPaid: [
-        for (final e in events)
+        for (final e in outings)
           if (e.paidBy(uid) > 0) (date: e.date, amount: e.paidBy(uid)),
       ],
     );
 
-    final events = _events;
-    if (events == null) {
+    final outings = _outings;
+    if (outings == null) {
       return _movements
           .watchGroup(groupId)
           .map((movements) => series(movements, const []));
     }
     return _latest(
       _movements.watchGroup(groupId),
-      events.watch(groupId),
+      outings.watch(groupId),
       series,
     );
   }

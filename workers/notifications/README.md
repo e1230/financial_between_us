@@ -4,14 +4,14 @@ Cloudflare Worker (plan gratuito) que envía las notificaciones push de Financia
 
 ## Cómo funciona
 
-1. La app escribe en Firestore como siempre (un pago, una deuda, un rechazo, un evento, alguien que entra o sale de un grupo).
+1. La app escribe en Firestore como siempre (un pago, una deuda, un rechazo, una salida, alguien que entra o sale de un grupo).
 2. Si la escritura funcionó, la app llama a `POST /v1/notify` con el ID token de Firebase del usuario y un cuerpo que solo dice qué pasó:
 
    ```json
    { "type": "movement.created", "groupId": "g1", "movementIds": ["m1"] }
    { "type": "member.left", "groupId": "g1" }
    { "type": "member.removed", "groupId": "g1", "memberUid": "u2" }
-   { "type": "event.created", "groupId": "g1", "eventId": "e1" }
+   { "type": "outing.created", "groupId": "g1", "outingId": "o1" }
    ```
 
 3. El Worker **no le cree al cliente**:
@@ -32,7 +32,7 @@ Cloudflare Worker (plan gratuito) que envía las notificaciones push de Financia
 | `member.left` | quien salió (no cuenta cancelar una solicitud) | los miembros que quedan |
 | `member.approved` | el admin que aprobó | la persona aprobada y los demás miembros |
 | `member.removed` | el admin que eliminó | la persona eliminada y los demás miembros |
-| `event.created` | el autor del evento | cada pagador y participante que siga en el grupo, con su propia parte (un aviso por persona) |
+| `outing.created` | el autor de la salida | cada pagador y participante que siga en el grupo, con su propia parte (un aviso por persona) |
 
 ## Links de invitación
 
@@ -63,10 +63,35 @@ Si `NOTIFICATIONS_WORKER_URL` no está definida, la app funciona igual pero no e
 ## Desarrollo
 
 ```bash
-npm test            # vitest: reglas de cada evento, codificación de Firestore y links
+npm test            # vitest: reglas de cada aviso, codificación de Firestore y links
 npm run typecheck   # tsc --noEmit
 npm run dev         # wrangler dev (pon el secreto en .dev.vars, ignorado por git)
 ```
+
+## Migración de Eventos a Salidas
+
+Lo que antes eran los «Eventos» (una salida con la cuenta repartida) ahora son **Salidas** (`groups/{gid}/outings`, `kind: 'outing'`, `outingId`/`outingName`, push `outing.created`). El script `scripts/migrate-outings.ts` mueve los datos que ya existían. Es de un solo uso, corre con Node 24 (ejecuta TypeScript directo), solo usa `jose` (ya instalada) y `fetch`:
+
+```bash
+cd workers/notifications
+node scripts/migrate-outings.ts --service-account ruta/a/la-clave.json                  # dry-run: solo imprime
+node scripts/migrate-outings.ts --service-account ruta/a/la-clave.json --apply          # copia y renombra
+node scripts/migrate-outings.ts --service-account ruta/a/la-clave.json --delete-legacy --apply   # borra events/ ya copiados
+```
+
+- Sin `--apply` no escribe nada. Es idempotente: lo ya copiado o renombrado se salta.
+- Copia cada `groups/{gid}/events/{id}` a `outings/{id}` con los mismos campos, renombra los campos de `movements` y de `users/{uid}/contactMovements`, y deja una entrada `action: migrate` en el `auditLog` de cada grupo.
+- `--delete-legacy` es un paso aparte (después de verificar en la consola): borra solo los `events/*` que ya tienen copia, para dejar libre la colección para los nuevos eventos.
+- Con `FIRESTORE_EMULATOR_HOST` definida (y `--project`) corre contra el emulador sin service account.
+- La clave de la service account se pasa por ruta y nunca va al repositorio.
+
+**Orden de despliegue** (hazlo todo seguido: las versiones viejas de la app dejan de leer y escribir salidas en cuanto se publican las reglas):
+
+1. Publicar reglas e índices: `firebase deploy --only firestore:rules,firestore:indexes`.
+2. Correr el script en dry-run y después con `--apply`.
+3. `npm run deploy` del Worker.
+4. Instalar la app nueva.
+5. Verificar en la consola y correr `--delete-legacy --apply`.
 
 ## Costos
 

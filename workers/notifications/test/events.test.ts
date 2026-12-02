@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditCheckFor,
   EventError,
-  eventDeliveries,
+  outingDeliveries,
   memberDelivery,
   movementDelivery,
   parseRequest,
@@ -283,8 +283,8 @@ describe('memberDelivery', () => {
   });
 });
 
-describe('event.created', () => {
-  const event = (data: Record<string, unknown> = {}) =>
+describe('outing.created', () => {
+  const outing = (data: Record<string, unknown> = {}) =>
     doc('e1', {
       name: 'Asado donde Feli',
       createdBy: 'ana',
@@ -299,34 +299,34 @@ describe('event.created', () => {
     });
 
   it('parses the request', () => {
-    expect(parseRequest({ type: 'event.created', groupId: 'g1', eventId: 'e1' })).toEqual({
-      type: 'event.created',
+    expect(parseRequest({ type: 'outing.created', groupId: 'g1', outingId: 'e1' })).toEqual({
+      type: 'outing.created',
       groupId: 'g1',
-      eventId: 'e1',
+      outingId: 'e1',
     });
     expect(
-      errorStatus(() => parseRequest({ type: 'event.created', groupId: 'g1' })),
+      errorStatus(() => parseRequest({ type: 'outing.created', groupId: 'g1' })),
     ).toBe(400);
   });
 
   it('tells each person in it their own share, once', () => {
-    const deliveries = eventDeliveries({
+    const deliveries = outingDeliveries({
       caller: 'ana',
       group,
       actor: ana,
-      event: event(),
+      outing: outing(),
     });
     expect(deliveries.map((d) => d.recipients)).toEqual([['beto'], ['caro']]);
     expect(deliveries[0]).toMatchObject({
-      key: 'ec_g1_e1_beto',
+      key: 'oc_g1_e1_beto',
       data: {
-        type: 'event.created',
+        type: 'outing.created',
         groupId: 'g1',
         groupName: 'Viernes',
         actorUid: 'ana',
         actorName: 'Ana Ruiz',
-        eventId: 'e1',
-        eventName: 'Asado donde Feli',
+        outingId: 'e1',
+        outingName: 'Asado donde Feli',
         share: '30000',
         paid: '0',
       },
@@ -334,11 +334,11 @@ describe('event.created', () => {
   });
 
   it('tells a payer who did not take part what they paid', () => {
-    const deliveries = eventDeliveries({
+    const deliveries = outingDeliveries({
       caller: 'ana',
       group,
       actor: ana,
-      event: event({
+      outing: outing({
         payers: [
           { uid: 'ana', amount: 50000 },
           { uid: 'caro', amount: 40000 },
@@ -354,11 +354,11 @@ describe('event.created', () => {
   });
 
   it('skips people who are no longer in the group', () => {
-    const deliveries = eventDeliveries({
+    const deliveries = outingDeliveries({
       caller: 'ana',
       group,
       actor: ana,
-      event: event({
+      outing: outing({
         participants: [
           { uid: 'ana', share: 45000 },
           { uid: 'zoe', share: 45000 },
@@ -371,16 +371,16 @@ describe('event.created', () => {
   it('only its author sends it, and not once deleted', () => {
     expect(
       errorStatus(() =>
-        eventDeliveries({ caller: 'beto', group, actor: beto, event: event() }),
+        outingDeliveries({ caller: 'beto', group, actor: beto, outing: outing() }),
       ),
     ).toBe(403);
     expect(
       errorStatus(() =>
-        eventDeliveries({
+        outingDeliveries({
           caller: 'ana',
           group,
           actor: ana,
-          event: event({ deleted: true }),
+          outing: outing({ deleted: true }),
         }),
       ),
     ).toBe(409);

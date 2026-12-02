@@ -9,7 +9,7 @@ import '../home_strings.dart';
 import '../home_text_styles.dart';
 
 /// Options of the "Agregar" popover.
-enum AddChoice { event, movement }
+enum AddChoice { movement, outing, event }
 
 /// Opens the "Agregar" popover above [anchor] and returns the chosen
 /// option, or `null` if it was dismissed.
@@ -54,16 +54,22 @@ class _AddMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: const [
             _Option(
-              icon: Icons.calendar_today_outlined,
-              title: HomeStrings.addEvent,
-              description: HomeStrings.addEventText,
-              choice: AddChoice.event,
-            ),
-            _Option(
               icon: Icons.swap_horiz,
               title: HomeStrings.addMovement,
               description: HomeStrings.addMovementText,
               choice: AddChoice.movement,
+            ),
+            _Option(
+              icon: Icons.restaurant_outlined,
+              title: HomeStrings.addOuting,
+              description: HomeStrings.addOutingText,
+              choice: AddChoice.outing,
+            ),
+            _Option(
+              icon: Icons.calendar_today_outlined,
+              title: HomeStrings.addEvent,
+              description: HomeStrings.addEventText,
+              choice: AddChoice.event,
             ),
           ],
         ),

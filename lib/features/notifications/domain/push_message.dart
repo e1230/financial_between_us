@@ -86,17 +86,17 @@ sealed class PushMessage {
       );
     }
 
-    if (type == EventPush.wire) {
-      final eventId = text('eventId');
-      if (eventId == null || eventId.isEmpty) return null;
-      return EventPush(
+    if (type == OutingPush.wire) {
+      final outingId = text('outingId');
+      if (outingId == null || outingId.isEmpty) return null;
+      return OutingPush(
         groupId: groupId,
         groupName: groupName,
         actorUid: actorUid,
         actorName: actorName,
         recipientUid: recipientUid,
-        eventId: eventId,
-        eventName: text('eventName') ?? '',
+        outingId: outingId,
+        outingName: text('outingName') ?? '',
         share: int.tryParse(text('share') ?? '') ?? 0,
         paid: int.tryParse(text('paid') ?? '') ?? 0,
       );
@@ -260,25 +260,25 @@ final class MemberPush extends PushMessage {
   };
 }
 
-/// Someone created an event the recipient takes part in (or paid).
-final class EventPush extends PushMessage {
-  const EventPush({
+/// Someone created an outing the recipient takes part in (or paid).
+final class OutingPush extends PushMessage {
+  const OutingPush({
     required super.groupId,
     required super.groupName,
     required super.actorUid,
     required super.actorName,
     required super.recipientUid,
-    required this.eventId,
-    required this.eventName,
+    required this.outingId,
+    required this.outingName,
     required this.share,
     required this.paid,
   });
 
   /// Wire name of the type.
-  static const String wire = 'event.created';
+  static const String wire = 'outing.created';
 
-  final String eventId;
-  final String eventName;
+  final String outingId;
+  final String outingName;
 
   /// Whole pesos of the recipient's share (0 when they did not take part).
   final int share;
@@ -287,7 +287,7 @@ final class EventPush extends PushMessage {
   final int paid;
 
   @override
-  String get key => 'event_$eventId';
+  String get key => 'outing_$outingId';
 
   @override
   Map<String, String> toData() => {
@@ -297,8 +297,8 @@ final class EventPush extends PushMessage {
     'actorUid': actorUid,
     'actorName': actorName,
     'recipientUid': recipientUid,
-    'eventId': eventId,
-    'eventName': eventName,
+    'outingId': outingId,
+    'outingName': outingName,
     'share': '$share',
     'paid': '$paid',
   };

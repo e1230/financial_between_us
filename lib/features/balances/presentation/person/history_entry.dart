@@ -51,10 +51,10 @@ final class HistoryEntry {
     final String title;
     final TypeChipKind chip;
     if (m.isDebt) {
-      final isEvent = m.kind == DebtKind.event;
-      icon = isEvent ? MovementIconKind.event : MovementIconKind.direct;
-      title = m.eventName ?? m.concept;
-      chip = isEvent ? TypeChipKind.event : TypeChipKind.direct;
+      final isOuting = m.kind == DebtKind.outing;
+      icon = isOuting ? MovementIconKind.outing : MovementIconKind.direct;
+      title = m.outingName ?? m.concept;
+      chip = isOuting ? TypeChipKind.outing : TypeChipKind.direct;
     } else {
       icon = received ? MovementIconKind.received : MovementIconKind.paid;
       final target = m.appliedTo.isEmpty
@@ -84,7 +84,7 @@ final class HistoryEntry {
           '$date · ${ledger.offsetIds.contains(m.id) ? BalancesStrings.offsetDebt : BalancesStrings.settledDebt}';
     } else if (m.isDebt) {
       final String who;
-      if (m.kind == DebtKind.event) {
+      if (m.kind == DebtKind.outing) {
         who = m.creditorUid == me
             ? BalancesStrings.youPaidBill
             : BalancesStrings.paidBill(otherFirst);
@@ -100,7 +100,7 @@ final class HistoryEntry {
           : related[m.appliedTo.first.targetId];
       detail = [
         if (target != null)
-          BalancesStrings.appliedTo(target.eventName ?? target.concept),
+          BalancesStrings.appliedTo(target.outingName ?? target.concept),
         date,
         ?m.account?.name,
       ].join(' · ');
@@ -160,20 +160,20 @@ final class HistoryEntry {
 /// History filters.
 enum HistoryFilter {
   all,
-  events,
+  outings,
   direct,
   payments;
 
   bool accepts(LedgerMovement m) => switch (this) {
     HistoryFilter.all => true,
-    HistoryFilter.events => m.isDebt && m.kind == DebtKind.event,
+    HistoryFilter.outings => m.isDebt && m.kind == DebtKind.outing,
     HistoryFilter.direct => m.isDebt && m.kind == DebtKind.direct,
     HistoryFilter.payments => m.isPayment,
   };
 
   String get label => switch (this) {
     HistoryFilter.all => BalancesStrings.filterAll,
-    HistoryFilter.events => BalancesStrings.filterEvents,
+    HistoryFilter.outings => BalancesStrings.filterOutings,
     HistoryFilter.direct => BalancesStrings.filterDirect,
     HistoryFilter.payments => BalancesStrings.filterPayments,
   };

@@ -17,7 +17,7 @@ mixin _$Movement {
 
  String get id; MovementType get type;/// Whole pesos (COP), always positive; the sign comes from [type].
  int get amount;/// "@juliana te pagó".
- String get title;/// Place or event, like "Crepes & Waffles".
+ String get title;/// Place or outing, like "Crepes & Waffles".
  String get place; DateTime get createdAt;/// People a payment was split among (`null` or 1: not split).
  int? get participants;
 /// Create a copy of Movement
@@ -231,7 +231,7 @@ class _Movement implements Movement {
 @override final  int amount;
 /// "@juliana te pagó".
 @override final  String title;
-/// Place or event, like "Crepes & Waffles".
+/// Place or outing, like "Crepes & Waffles".
 @override final  String place;
 @override final  DateTime createdAt;
 /// People a payment was split among (`null` or 1: not split).

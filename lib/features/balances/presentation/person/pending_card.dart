@@ -85,10 +85,10 @@ class _PendingRow extends StatelessWidget {
     final owedToMe = item.creditorUid == me;
     final color = owedToMe ? tokens.positive : tokens.negative;
     final (icon, chip, kindLabel) = switch (item.kind) {
-      PendingKind.event => (
-        MovementIconKind.event,
-        TypeChipKind.event,
-        BalancesStrings.event,
+      PendingKind.outing => (
+        MovementIconKind.outing,
+        TypeChipKind.outing,
+        BalancesStrings.outing,
       ),
       PendingKind.direct => (
         MovementIconKind.direct,
@@ -107,7 +107,7 @@ class _PendingRow extends StatelessWidget {
     final date = BalancesDates.short(item.date);
     final String? caption = item.isReduced
         ? BalancesStrings.ofTotal(item.original)
-        : item.kind == PendingKind.event
+        : item.kind == PendingKind.outing
         ? (item.creditorUid == me
               ? BalancesStrings.youPaidBill
               : BalancesStrings.paidBill(otherFirst))

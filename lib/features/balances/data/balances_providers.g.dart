@@ -144,58 +144,58 @@ final class ReceiptPickerProvider
 
 String _$receiptPickerHash() => r'a97c28399c1f8b31980dc6b8963a2150bb3e8008';
 
-/// The events a debt can belong to, from the events module.
+/// The outings a debt can belong to, from the outings module.
 
-@ProviderFor(groupEventsRepository)
-final groupEventsRepositoryProvider = GroupEventsRepositoryProvider._();
+@ProviderFor(groupOutingsRepository)
+final groupOutingsRepositoryProvider = GroupOutingsRepositoryProvider._();
 
-/// The events a debt can belong to, from the events module.
+/// The outings a debt can belong to, from the outings module.
 
-final class GroupEventsRepositoryProvider
+final class GroupOutingsRepositoryProvider
     extends
         $FunctionalProvider<
-          GroupEventsRepository,
-          GroupEventsRepository,
-          GroupEventsRepository
+          GroupOutingsRepository,
+          GroupOutingsRepository,
+          GroupOutingsRepository
         >
-    with $Provider<GroupEventsRepository> {
-  /// The events a debt can belong to, from the events module.
-  GroupEventsRepositoryProvider._()
+    with $Provider<GroupOutingsRepository> {
+  /// The outings a debt can belong to, from the outings module.
+  GroupOutingsRepositoryProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'groupEventsRepositoryProvider',
+        name: r'groupOutingsRepositoryProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$groupEventsRepositoryHash();
+  String debugGetCreateSourceHash() => _$groupOutingsRepositoryHash();
 
   @$internal
   @override
-  $ProviderElement<GroupEventsRepository> $createElement(
+  $ProviderElement<GroupOutingsRepository> $createElement(
     $ProviderPointer pointer,
   ) => $ProviderElement(pointer);
 
   @override
-  GroupEventsRepository create(Ref ref) {
-    return groupEventsRepository(ref);
+  GroupOutingsRepository create(Ref ref) {
+    return groupOutingsRepository(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(GroupEventsRepository value) {
+  Override overrideWithValue(GroupOutingsRepository value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<GroupEventsRepository>(value),
+      providerOverride: $SyncValueProvider<GroupOutingsRepository>(value),
     );
   }
 }
 
-String _$groupEventsRepositoryHash() =>
-    r'7f653f5dda8648ac3025e25b980488728057ce0c';
+String _$groupOutingsRepositoryHash() =>
+    r'472c47e24d23e66ecf1dedadaec31a58572ee8e9';
 
 @ProviderFor(movementActions)
 final movementActionsProvider = MovementActionsProvider._();
@@ -329,58 +329,60 @@ final class MovementByIdFamily extends $Family
   String toString() => r'movementByIdProvider';
 }
 
-/// Events of [groupId] a debt can belong to, newest first.
+/// Outings of [groupId] a debt can belong to, newest first.
 
-@ProviderFor(groupEvents)
-final groupEventsProvider = GroupEventsFamily._();
+@ProviderFor(groupOutings)
+final groupOutingsProvider = GroupOutingsFamily._();
 
-/// Events of [groupId] a debt can belong to, newest first.
+/// Outings of [groupId] a debt can belong to, newest first.
 
-final class GroupEventsProvider
+final class GroupOutingsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<GroupEvent>>,
-          List<GroupEvent>,
-          Stream<List<GroupEvent>>
+          AsyncValue<List<GroupOuting>>,
+          List<GroupOuting>,
+          Stream<List<GroupOuting>>
         >
-    with $FutureModifier<List<GroupEvent>>, $StreamProvider<List<GroupEvent>> {
-  /// Events of [groupId] a debt can belong to, newest first.
-  GroupEventsProvider._({
-    required GroupEventsFamily super.from,
+    with
+        $FutureModifier<List<GroupOuting>>,
+        $StreamProvider<List<GroupOuting>> {
+  /// Outings of [groupId] a debt can belong to, newest first.
+  GroupOutingsProvider._({
+    required GroupOutingsFamily super.from,
     required String super.argument,
   }) : super(
          retry: null,
-         name: r'groupEventsProvider',
+         name: r'groupOutingsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$groupEventsHash();
+  String debugGetCreateSourceHash() => _$groupOutingsHash();
 
   @override
   String toString() {
-    return r'groupEventsProvider'
+    return r'groupOutingsProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $StreamProviderElement<List<GroupEvent>> $createElement(
+  $StreamProviderElement<List<GroupOuting>> $createElement(
     $ProviderPointer pointer,
   ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<List<GroupEvent>> create(Ref ref) {
+  Stream<List<GroupOuting>> create(Ref ref) {
     final argument = this.argument as String;
-    return groupEvents(ref, argument);
+    return groupOutings(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is GroupEventsProvider && other.argument == argument;
+    return other is GroupOutingsProvider && other.argument == argument;
   }
 
   @override
@@ -389,28 +391,28 @@ final class GroupEventsProvider
   }
 }
 
-String _$groupEventsHash() => r'09558712712ba285222fc28bbc383ee89a4ac1e0';
+String _$groupOutingsHash() => r'2a4473fd4af005e0c4710a165509565b928c6129';
 
-/// Events of [groupId] a debt can belong to, newest first.
+/// Outings of [groupId] a debt can belong to, newest first.
 
-final class GroupEventsFamily extends $Family
-    with $FunctionalFamilyOverride<Stream<List<GroupEvent>>, String> {
-  GroupEventsFamily._()
+final class GroupOutingsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<GroupOuting>>, String> {
+  GroupOutingsFamily._()
     : super(
         retry: null,
-        name: r'groupEventsProvider',
+        name: r'groupOutingsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Events of [groupId] a debt can belong to, newest first.
+  /// Outings of [groupId] a debt can belong to, newest first.
 
-  GroupEventsProvider call(String groupId) =>
-      GroupEventsProvider._(argument: groupId, from: this);
+  GroupOutingsProvider call(String groupId) =>
+      GroupOutingsProvider._(argument: groupId, from: this);
 
   @override
-  String toString() => r'groupEventsProvider';
+  String toString() => r'groupOutingsProvider';
 }
 
 /// Live movements of [groupId]; empty when the user is not in the group.

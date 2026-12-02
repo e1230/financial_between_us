@@ -30,11 +30,13 @@ class _AddButtonState extends State<AddButton> {
     if (!mounted) return;
     setState(() => _open = false);
     switch (choice) {
-      case AddChoice.event:
-        await context.push(AppRoutes.newEvent);
       case AddChoice.movement:
         final kind = await showMovementKindSheet(context);
         if (kind != null && mounted) await startQuickMovement(context, kind);
+      case AddChoice.outing:
+        await context.push(AppRoutes.newOuting);
+      case AddChoice.event:
+        await context.push(AppRoutes.newEvent);
       case null:
         break;
     }

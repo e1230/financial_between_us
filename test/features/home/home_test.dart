@@ -1,4 +1,5 @@
 import 'package:financial_between_us/features/events/presentation/events_screen.dart';
+import 'package:financial_between_us/features/events/presentation/new_event_screen.dart';
 import 'package:financial_between_us/core/router/app_router.dart';
 import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/core/widgets/fbu_pill_button.dart';
@@ -22,6 +23,9 @@ import 'package:financial_between_us/features/profile/data/profile_providers.dar
 import 'package:financial_between_us/features/profile/domain/user_profile.dart';
 import 'package:financial_between_us/features/profile/presentation/profile_screen.dart';
 import 'package:financial_between_us/features/contacts/data/contacts_providers.dart';
+import 'package:financial_between_us/features/outings/data/outings_providers.dart';
+import 'package:financial_between_us/features/outings/presentation/form/outing_form_screen.dart';
+import 'package:financial_between_us/features/outings/presentation/outings_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +38,7 @@ import '../../support/fakes.dart';
 import '../../support/group_fakes.dart';
 import '../../support/ledger_builders.dart';
 import '../../support/movements_fakes.dart';
+import '../../support/outings_fakes.dart';
 import '../../support/home_fakes.dart';
 import '../../support/payment_accounts_fakes.dart';
 
@@ -65,7 +70,7 @@ List<LedgerMovement> _movements() => [
     32000,
     day: 24,
     groupId: 'a',
-    eventName: 'Crepes & Waffles',
+    outingName: 'Crepes & Waffles',
   ),
   paymentOf(
     'p1',
@@ -83,7 +88,7 @@ List<LedgerMovement> _movements() => [
     248000,
     day: 20,
     groupId: 'a',
-    eventName: 'Andrés Carne de Res',
+    outingName: 'Andrés Carne de Res',
   ),
   paymentOf(
     'p2',
@@ -101,7 +106,7 @@ List<LedgerMovement> _movements() => [
     41500,
     day: 22,
     groupId: 'a',
-    eventName: 'Bogotá Beer Company',
+    outingName: 'Bogotá Beer Company',
   ),
 ];
 
@@ -223,6 +228,9 @@ void main() {
             FakeContactMovementsRepository(),
           ),
           movementsRepositoryProvider.overrideWithValue(movements),
+          outingsRepositoryProvider.overrideWithValue(
+            FakeOutingsRepository(movements),
+          ),
           userProfileRepositoryProvider.overrideWithValue(
             FakeUserProfileRepository(
               profiles: {
@@ -583,8 +591,9 @@ void main() {
     testWidgets('the + opens the popover and its options', (tester) async {
       await pumpHome(tester);
       await tap(tester, find.bySemanticsLabel('Agregar'));
-      expect(find.text('Agregar evento'), findsOneWidget);
       expect(find.text('Agregar movimiento'), findsOneWidget);
+      expect(find.text('Agregar salida'), findsOneWidget);
+      expect(find.text('Agregar evento'), findsOneWidget);
 
       await tap(tester, find.text('Agregar movimiento'));
       expect(find.text('Alguien te pagó'), findsOneWidget);
@@ -606,6 +615,26 @@ void main() {
       expect(find.text(r'Pago registrado · $ 41.500'), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('"Agregar salida" opens the new outing form', (tester) async {
+      await pumpHome(tester);
+      await tap(tester, find.bySemanticsLabel('Agregar'));
+      await tap(tester, find.text('Agregar salida'));
+
+      expect(find.byType(OutingFormScreen), findsOneWidget);
+      expect(find.text('Nueva salida'), findsWidgets);
+    });
+
+    testWidgets('"Agregar evento" opens the new event placeholder', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+      await tap(tester, find.bySemanticsLabel('Agregar'));
+      await tap(tester, find.text('Agregar evento'));
+
+      expect(find.byType(NewEventScreen), findsOneWidget);
+      expect(find.text('Muy pronto'), findsOneWidget);
     });
 
     testWidgets('"Agregar ingreso" only offers people who owe the user', (
@@ -677,6 +706,25 @@ void main() {
       await tap(tester, find.widgetWithText(FbuPillButton, 'Cerrar sesión'));
       expect(auth.calls, ['signOut']);
       expect(find.text(_welcome), findsOneWidget);
+    });
+
+    testWidgets('the menu lists Salidas and Eventos apart', (tester) async {
+      await pumpHome(tester);
+      await tap(tester, find.bySemanticsLabel('Abrir menú'));
+      expect(find.text('Salidas'), findsOneWidget);
+      expect(find.text('Eventos'), findsOneWidget);
+
+      await tap(tester, find.text('Salidas'));
+      expect(find.byType(OutingsScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OutingsScreen), findsNothing);
+      expect(find.byType(AvatarMenuScreen), findsOneWidget);
+
+      await tap(tester, find.text('Eventos'));
+      expect(find.byType(AvatarMenuScreen), findsNothing);
+      expect(find.byType(EventsScreen), findsOneWidget);
+      expect(find.text('Muy pronto'), findsOneWidget);
     });
 
     testWidgets('the Perfil tab shows the profile settings', (tester) async {

@@ -32,16 +32,16 @@ final class NotificationContent {
   factory NotificationContent.of(PushMessage message) => switch (message) {
     MovementPush() => _movement(message),
     MemberPush() => _member(message),
-    EventPush() => _event(message),
+    OutingPush() => _outing(message),
   };
 
-  // DECISIÓN: an event creates several debts at once, so its notification
-  // has no "Confirmar" / "Rechazar": tapping it opens the event, where the
+  // DECISIÓN: an outing creates several debts at once, so its notification
+  // has no "Confirmar" / "Rechazar": tapping it opens the outing, where the
   // recipient can pay or reject their part.
-  static NotificationContent _event(EventPush m) => NotificationContent(
+  static NotificationContent _outing(OutingPush m) => NotificationContent(
     id: notificationIdOf(m.key),
-    title: NotificationStrings.eventCreated(_first(m.actorName), m.eventName),
-    body: NotificationStrings.eventBody(
+    title: NotificationStrings.outingCreated(_first(m.actorName), m.outingName),
+    body: NotificationStrings.outingBody(
       share: m.share,
       paid: m.paid,
       group: m.groupName,
@@ -150,10 +150,8 @@ final class NotificationContent {
         MemberPush(kind: MemberPushKind.removed, isAboutRecipient: true) =>
           AppRoutes.home,
         MemberPush(:final groupId) => AppRoutes.groupDetailFor(groupId),
-        EventPush(:final groupId, :final eventId) => AppRoutes.eventDetailFor(
-          groupId,
-          eventId,
-        ),
+        OutingPush(:final groupId, :final outingId) =>
+          AppRoutes.outingDetailFor(groupId, outingId),
       };
 }
 

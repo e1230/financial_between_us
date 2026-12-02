@@ -33,7 +33,7 @@ abstract class Movement with _$Movement {
     /// "@juliana te pagó".
     required String title,
 
-    /// Place or event, like "Crepes & Waffles".
+    /// Place or outing, like "Crepes & Waffles".
     required String place,
     required DateTime createdAt,
 

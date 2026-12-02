@@ -2,8 +2,8 @@ import 'ledger_movement.dart';
 
 /// Kind of a [PendingItem].
 enum PendingKind {
-  /// Unpaid (part of) a debt of an event.
-  event,
+  /// Unpaid (part of) a debt of an outing.
+  outing,
 
   /// Unpaid (part of) a direct debt.
   direct,
@@ -37,7 +37,7 @@ final class PendingItem {
   final String debtorUid;
   final String creditorUid;
 
-  /// Concept or event name of the debt; empty for a credit.
+  /// Concept or outing name of the debt; empty for a credit.
   final String title;
   final DateTime date;
 
@@ -144,12 +144,12 @@ final class PairLedger {
         PendingItem(
           id: debt.id,
           groupId: debt.groupId,
-          kind: debt.kind == DebtKind.event
-              ? PendingKind.event
+          kind: debt.kind == DebtKind.outing
+              ? PendingKind.outing
               : PendingKind.direct,
           debtorUid: debt.debtorUid,
           creditorUid: debt.creditorUid,
-          title: debt.eventName ?? debt.concept,
+          title: debt.outingName ?? debt.concept,
           date: debt.date,
           original: debt.amount,
           remaining: debt.amount,

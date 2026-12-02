@@ -34,7 +34,7 @@ final class RegisteredPayment {
 /// Opens "Registrar pago" between [me] and [otherUid]. When [theyPayMe],
 /// the other person pays what they owe the user; otherwise the user pays
 /// them. [pendings] are the items the payer owes, oldest first; with
-/// [initialSelectedIds] only those start included (the debts of an event).
+/// [initialSelectedIds] only those start included (the debts of an outing).
 Future<RegisteredPayment?> showRegisterPaymentSheet(
   BuildContext context, {
   required String me,

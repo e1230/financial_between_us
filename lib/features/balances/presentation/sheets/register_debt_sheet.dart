@@ -7,7 +7,7 @@ import '../../../auth/presentation/widgets/fbu_text_field.dart';
 import '../../../contacts/domain/contact_party.dart';
 import '../../data/balances_providers.dart';
 import '../../data/receipt_picker.dart';
-import '../../../events/domain/group_event.dart';
+import '../../../outings/domain/group_outing.dart';
 import '../../domain/movement_validators.dart';
 import '../balances_format.dart';
 import '../balances_metrics.dart';
@@ -19,7 +19,7 @@ import 'amount_field.dart';
 import 'attachment_field.dart';
 import 'balances_sheet.dart';
 import 'direction_toggle.dart';
-import 'event_picker_sheet.dart';
+import 'outing_picker_sheet.dart';
 import 'movement_failure_message.dart';
 
 /// A group the debt can be registered in.
@@ -35,7 +35,7 @@ final class DebtGroupOption {
 ///
 /// With a contact ([ContactParty]) the debt goes to the private contacts
 /// ledger: there are no groups to choose (see [contactDebtGroups]) nor
-/// events to pick, but [initialEvent] (the outing they went to) is kept,
+/// outings to pick, but [initialOuting] (the outing they went to) is kept,
 /// with [initialAmount] and its name as the concept.
 Future<String?> showRegisterDebtSheet(
   BuildContext context, {
@@ -45,7 +45,7 @@ Future<String?> showRegisterDebtSheet(
   required String otherFirstName,
   required List<DebtGroupOption> groups,
   int? initialAmount,
-  GroupEvent? initialEvent,
+  GroupOuting? initialOuting,
 }) => showBalancesSheet<String>(
   context: context,
   builder: (_) => RegisterDebtSheet(
@@ -55,7 +55,7 @@ Future<String?> showRegisterDebtSheet(
     otherFirstName: otherFirstName,
     groups: groups,
     initialAmount: initialAmount,
-    initialEvent: initialEvent,
+    initialOuting: initialOuting,
   ),
 );
 
@@ -65,7 +65,7 @@ const List<DebtGroupOption> contactDebtGroups = [
 ];
 
 /// "Registrar deuda": who owes whom, the amount, the concept, an optional
-/// event (without one it is a direct debt), the date and an optional image.
+/// outing (without one it is a direct debt), the date and an optional image.
 /// It adds to the balance right away; the other person can reject it.
 class RegisterDebtSheet extends ConsumerStatefulWidget {
   const RegisterDebtSheet({
@@ -76,7 +76,7 @@ class RegisterDebtSheet extends ConsumerStatefulWidget {
     required this.otherFirstName,
     required this.groups,
     this.initialAmount,
-    this.initialEvent,
+    this.initialOuting,
   });
 
   final String me;
@@ -88,8 +88,8 @@ class RegisterDebtSheet extends ConsumerStatefulWidget {
   /// Whole pesos to start with (they owe the user).
   final int? initialAmount;
 
-  /// The event the debt starts linked to; its name is the concept.
-  final GroupEvent? initialEvent;
+  /// The outing the debt starts linked to; its name is the concept.
+  final GroupOuting? initialOuting;
 
   @override
   ConsumerState<RegisterDebtSheet> createState() => _RegisterDebtSheetState();
@@ -103,7 +103,7 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
   bool _theyOweMe = true;
   int? _value;
   late String _groupId = widget.groups.first.id;
-  late GroupEvent? _event = widget.initialEvent;
+  late GroupOuting? _outing = widget.initialOuting;
   DateTime _date = DateTime.now();
   PickedReceipt? _receipt;
   bool _showErrors = false;
@@ -120,7 +120,7 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
       _value = amount;
       _amount.text = PesosInputFormatter.format(amount);
     }
-    if (widget.initialEvent case final event?) _concept.text = event.name;
+    if (widget.initialOuting case final outing?) _concept.text = outing.name;
   }
 
   @override
@@ -145,13 +145,13 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
         _ => null,
       };
 
-  Future<void> _pickEvent() async {
-    final choice = await showEventPicker(
+  Future<void> _pickOuting() async {
+    final choice = await showOutingPicker(
       context,
       groupId: _groupId,
-      selectedId: _event?.id,
+      selectedId: _outing?.id,
     );
-    if (choice != null && mounted) setState(() => _event = choice.event);
+    if (choice != null && mounted) setState(() => _outing = choice.outing);
   }
 
   Future<void> _pickDate() async {
@@ -217,7 +217,7 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
             amount: value,
             concept: _concept.text,
             date: _date,
-            event: _event,
+            outing: _outing,
             receipt: _receipt,
           );
       // TODO: FCM — tell the other person ("{name} registró una deuda").
@@ -343,21 +343,21 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
                       ? null
                       : () => setState(() {
                           _groupId = g.id;
-                          _event = null;
+                          _outing = null;
                         }),
                 ),
             ],
           ),
         ],
         // A contact is not in the group: their debts are never part of an
-        // event's balance.
+        // outing's balance.
         if (!_isContact) ...[
           SizedBox(height: tokens.space2),
           readOnlyField(
-            label: BalancesStrings.eventOptional,
-            value: _event?.name ?? BalancesStrings.noEvent,
+            label: BalancesStrings.outingOptional,
+            value: _outing?.name ?? BalancesStrings.noOuting,
             icon: Icons.chevron_right,
-            onTap: _pickEvent,
+            onTap: _pickOuting,
           ),
         ],
         SizedBox(height: tokens.space2),

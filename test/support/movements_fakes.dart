@@ -366,7 +366,7 @@ LedgerMovement _debt(
   int day, {
   String group = sampleGroupId,
   String concept = '',
-  String? event,
+  String? outing,
   String? createdBy,
   bool seen = true,
 }) => LedgerMovement(
@@ -376,9 +376,9 @@ LedgerMovement _debt(
   debtorUid: from,
   creditorUid: to,
   amount: amount,
-  kind: event == null ? DebtKind.direct : DebtKind.event,
-  eventId: event == null ? null : 'e-$id',
-  eventName: event,
+  kind: outing == null ? DebtKind.direct : DebtKind.outing,
+  outingId: outing == null ? null : 'e-$id',
+  outingName: outing,
   concept: concept,
   date: DateTime(2026, 11, day, 20),
   createdBy: createdBy ?? to,
@@ -391,8 +391,8 @@ LedgerMovement _debt(
 List<LedgerMovement> sampleMovements() => [
   // Santiago owes $ 72.000 in 3 pending items.
   _debt('taxi', 'santi', sampleMe, 15000, 18, concept: 'Taxi al aeropuerto'),
-  _debt('bolos', 'santi', sampleMe, 26000, 21, event: 'Bolos en Unicentro'),
-  _debt('carne', 'santi', sampleMe, 41000, 22, event: 'Andrés Carne de Res'),
+  _debt('bolos', 'santi', sampleMe, 26000, 21, outing: 'Bolos en Unicentro'),
+  _debt('carne', 'santi', sampleMe, 41000, 22, outing: 'Andrés Carne de Res'),
   LedgerMovement(
     id: 'abono',
     groupId: sampleGroupId,
@@ -408,14 +408,14 @@ List<LedgerMovement> sampleMovements() => [
   ),
   // Juliana owes $ 58.500 in 2 pending items.
   _debt('almuerzo', 'juliana', sampleMe, 30000, 15, concept: 'Almuerzo'),
-  _debt('cine', 'juliana', sampleMe, 28500, 20, event: 'Cine Andino'),
+  _debt('cine', 'juliana', sampleMe, 28500, 20, outing: 'Cine Andino'),
   // Nicolás owes $ 31.500 (Noche de karaoke).
-  _debt('karaoke', 'nico', sampleMe, 31500, 14, event: 'Noche de karaoke'),
+  _debt('karaoke', 'nico', sampleMe, 31500, 14, outing: 'Noche de karaoke'),
   // The user owes Valentina $ 45.000 and Carlos $ 41.500.
   _debt('mercado', sampleMe, 'valen', 45000, 16, concept: 'Mercado'),
-  _debt('bbc', sampleMe, 'carlosm', 41500, 22, event: 'Bogotá Beer Company'),
+  _debt('bbc', sampleMe, 'carlosm', 41500, 22, outing: 'Bogotá Beer Company'),
   // Felipe is even.
-  _debt('pizza', 'feli', sampleMe, 22000, 8, event: 'Pizza del viernes'),
+  _debt('pizza', 'feli', sampleMe, 22000, 8, outing: 'Pizza del viernes'),
   LedgerMovement(
     id: 'pizza-pago',
     groupId: sampleGroupId,

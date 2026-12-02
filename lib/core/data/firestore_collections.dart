@@ -32,9 +32,9 @@ abstract final class FirestoreCollections {
   /// members, the ledger every balance is computed from.
   static const String groupMovements = 'movements';
 
-  /// `groups/{groupId}/events/{eventId}`: outings with a bill split among
+  /// `groups/{groupId}/outings/{outingId}`: outings with a bill split among
   /// who took part; their debts live in [groupMovements].
-  static const String groupEvents = 'events';
+  static const String groupOutings = 'outings';
 
   /// `groups/{groupId}/auditLog/{logId}`: write-only change log.
   static const String groupAuditLog = 'auditLog';

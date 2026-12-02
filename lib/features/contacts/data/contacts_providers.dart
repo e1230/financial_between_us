@@ -49,7 +49,7 @@ Future<ExternalContact?> contactById(Ref ref, String contactId) async {
   return contacts.where((c) => c.id == contactId).firstOrNull;
 }
 
-/// How a party of a ledger or an event looks: the profile of a user, or a
+/// How a party of a ledger or an outing looks: the profile of a user, or a
 /// contact drawn like one (see [ContactParty.profileOf]). `null` while it
 /// loads or when it does not exist.
 @riverpod

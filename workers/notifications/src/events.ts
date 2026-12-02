@@ -21,8 +21,8 @@ export const adminMemberEventTypes = [
   'member.removed',
 ] as const;
 
-/** Someone created an event (and its debts). */
-export const eventCreatedType = 'event.created';
+/** Someone created an outing (and its debts). */
+export const outingCreatedType = 'outing.created';
 
 export type MovementEventType = (typeof movementEventTypes)[number];
 export type SelfMemberEventType = (typeof selfMemberEventTypes)[number];
@@ -30,7 +30,7 @@ export type AdminMemberEventType = (typeof adminMemberEventTypes)[number];
 
 export type NotifyRequest =
   | { type: MovementEventType; groupId: string; movementIds: string[] }
-  | { type: typeof eventCreatedType; groupId: string; eventId: string }
+  | { type: typeof outingCreatedType; groupId: string; outingId: string }
   | { type: SelfMemberEventType; groupId: string }
   | { type: AdminMemberEventType; groupId: string; memberUid: string };
 
@@ -72,14 +72,14 @@ export function parseRequest(body: unknown): NotifyRequest {
   if (typeof body !== 'object' || body === null) {
     throw new EventError(400, 'body must be an object');
   }
-  const { type, groupId, movementIds, memberUid, eventId } = body as Record<
+  const { type, groupId, movementIds, memberUid, outingId } = body as Record<
     string,
     unknown
   >;
   if (!isId(groupId)) throw new EventError(400, 'invalid groupId');
-  if (type === eventCreatedType) {
-    if (!isId(eventId)) throw new EventError(400, 'invalid eventId');
-    return { type, groupId, eventId };
+  if (type === outingCreatedType) {
+    if (!isId(outingId)) throw new EventError(400, 'invalid outingId');
+    return { type, groupId, outingId };
   }
   if (isOneOf(movementEventTypes, type)) {
     if (
@@ -259,7 +259,7 @@ export interface MemberContext {
 export function memberDelivery(
   request: Exclude<
     NotifyRequest,
-    { type: MovementEventType } | { type: typeof eventCreatedType }
+    { type: MovementEventType } | { type: typeof outingCreatedType }
   >,
   { caller, group, actor, member, target, audited }: MemberContext,
 ): Delivery {
@@ -353,7 +353,7 @@ export function memberDelivery(
   };
 }
 
-/** `[{uid, <amountKey>}]` of an event as uid → whole pesos (repeats add up). */
+/** `[{uid, <amountKey>}]` of an outing as uid → whole pesos (repeats add up). */
 function amountsOf(
   data: Record<string, unknown>,
   key: string,
@@ -373,24 +373,24 @@ function amountsOf(
   return out;
 }
 
-export interface EventContext {
+export interface OutingContext {
   caller: string;
   group: Doc;
   actor: Doc | null;
-  event: Doc;
+  outing: Doc;
 }
 
 /**
- * One delivery per person in the event (payers and participants) but its
+ * One delivery per person in the outing (payers and participants) but its
  * author, each with their own share: "Ana creó «Asado»: tu parte $ 32.000".
  */
-export function eventDeliveries({
+export function outingDeliveries({
   caller,
   group,
   actor,
-  event,
-}: EventContext): Delivery[] {
-  const e = event.data;
+  outing,
+}: OutingContext): Delivery[] {
+  const e = outing.data;
   if (str(e, 'createdBy') !== caller) throw new EventError(403, 'not its author');
   if (e.deleted === true) throw new EventError(409, 'deleted');
   const shares = amountsOf(e, 'participants', 'share');
@@ -401,12 +401,12 @@ export function eventDeliveries({
     caller,
   );
   const base = {
-    ...baseData(eventCreatedType, group, caller, displayName(actor)),
-    eventId: event.id,
-    eventName: str(e, 'name') ?? '',
+    ...baseData(outingCreatedType, group, caller, displayName(actor)),
+    outingId: outing.id,
+    outingName: str(e, 'name') ?? '',
   };
   return people.map((uid) => ({
-    key: `ec_${group.id}_${event.id}_${uid}`,
+    key: `oc_${group.id}_${outing.id}_${uid}`,
     recipients: [uid],
     data: {
       ...base,

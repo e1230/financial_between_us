@@ -39,7 +39,7 @@ void main() {
     expect(data.containsKey(MovementFields.kind), isFalse);
   });
 
-  test('a debt stores its kind and event and no applications', () {
+  test('a debt stores its kind and outing and no applications', () {
     final debt = LedgerMovement(
       id: 'd1',
       groupId: 'g1',
@@ -47,16 +47,16 @@ void main() {
       debtorUid: 'santi',
       creditorUid: 'me',
       amount: 41000,
-      kind: DebtKind.event,
-      eventId: 'e1',
-      eventName: 'Andrés Carne de Res',
+      kind: DebtKind.outing,
+      outingId: 'e1',
+      outingName: 'Andrés Carne de Res',
       concept: ' Cena ',
       date: date,
       createdBy: 'me',
     );
     final data = MovementMapper.create(debt);
-    expect(data[MovementFields.kind], 'event');
-    expect(data[MovementFields.eventName], 'Andrés Carne de Res');
+    expect(data[MovementFields.kind], 'outing');
+    expect(data[MovementFields.outingName], 'Andrés Carne de Res');
     expect(data[MovementFields.concept], 'Cena');
     expect(data.containsKey(MovementFields.appliedTo), isFalse);
   });

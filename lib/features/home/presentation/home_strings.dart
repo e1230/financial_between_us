@@ -68,10 +68,12 @@ abstract final class HomeStrings {
   static String people(int count) => '$count personas';
 
   // + popover
-  static const String addEvent = 'Agregar evento';
-  static const String addEventText = 'Comida, viaje o plan del grupo';
   static const String addMovement = 'Agregar movimiento';
   static const String addMovementText = 'Ingreso, pago o deuda';
+  static const String addOuting = 'Agregar salida';
+  static const String addOutingText = 'Comida o plan con cuenta repartida';
+  static const String addEvent = 'Agregar evento';
+  static const String addEventText = 'Planes del grupo · muy pronto';
 
   // Group selector
   static const String yourGroups = 'TUS GRUPOS';
@@ -95,8 +97,10 @@ abstract final class HomeStrings {
   static const String menuContacts = 'Personas externas';
   static const String menuContactsText =
       'Gente sin la app con quien llevas cuentas';
+  static const String menuOutings = 'Salidas';
+  static const String menuOutingsText = 'Comidas y planes con cuenta repartida';
   static const String menuEvents = 'Eventos';
-  static const String menuEventsText = 'Planes y salidas de tus grupos';
+  static const String menuEventsText = 'Muy pronto';
   static const String menuBalances = 'Saldos';
   static const String menuBalancesText = 'Quién le debe a quién';
   static const String signOut = 'Cerrar sesión';
@@ -136,7 +140,7 @@ abstract final class HomeStrings {
       'Ya eres parte de $groupName.';
   static const String cameraDeniedTitle = 'Permite la cámara';
   static const String cameraDeniedText =
-      'Para tomar fotos de recibos, eventos o tu avatar, activa el permiso '
+      'Para tomar fotos de recibos, salidas o tu avatar, activa el permiso '
       'de cámara en los ajustes de la app. También puedes elegir una foto '
       'de la galería.';
   static const String openSettings = 'Abrir ajustes';

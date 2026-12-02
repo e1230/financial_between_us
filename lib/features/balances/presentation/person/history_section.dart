@@ -11,7 +11,7 @@ import 'history_entry.dart';
 import 'history_row.dart';
 
 /// "HISTORIAL". The short view shows the latest [shortCount] movements and
-/// "Ver todo"; the full one adds the filters (Todo, Eventos, Directos,
+/// "Ver todo"; the full one adds the filters (Todo, Salidas, Directos,
 /// Pagos), groups the rows by month and grows as the user scrolls (the
 /// screen loads the next page). It ends with a spinner while a page loads,
 /// "Reintentar" if it failed, or [footnote] once everything is loaded.

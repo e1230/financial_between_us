@@ -1,7 +1,7 @@
 import '../../profile/domain/user_profile.dart';
 
 /// How a person without an account (an external contact) takes part in a
-/// ledger or an event: as the party id `contact:{contactId}`.
+/// ledger or an outing: as the party id `contact:{contactId}`.
 ///
 /// Firebase uids never contain `:`, so a party id is never mistaken for a
 /// user.
@@ -19,7 +19,7 @@ abstract final class ContactParty {
       isContact(id) ? id.substring(_prefix.length) : null;
 
   /// A profile that draws the contact like a user (initial over its color,
-  /// no nickname), so the balances and events widgets show both alike.
+  /// no nickname), so the balances and outings widgets show both alike.
   static UserProfile profileOf({
     required String partyId,
     required String name,

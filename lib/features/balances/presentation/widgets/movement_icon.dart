@@ -7,7 +7,7 @@ import '../balances_metrics.dart';
 /// Kinds of [MovementIcon].
 enum MovementIconKind {
   /// Calendar in the user's soft color over their tint.
-  event,
+  outing,
 
   /// Swap arrows in white over `surfaceVariant`.
   direct,
@@ -35,7 +35,7 @@ class MovementIcon extends StatelessWidget {
     final tokens = context.tokens;
     final palette = context.userPalette;
     final (icon, background, foreground) = switch (kind) {
-      MovementIconKind.event => (
+      MovementIconKind.outing => (
         Icons.calendar_today_outlined,
         palette.userTint,
         palette.userSoft,

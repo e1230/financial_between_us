@@ -18,8 +18,8 @@ abstract final class MovementFields {
   static const String pairKey = 'pairKey';
   static const String amount = 'amount';
   static const String kind = 'kind';
-  static const String eventId = 'eventId';
-  static const String eventName = 'eventName';
+  static const String outingId = 'outingId';
+  static const String outingName = 'outingName';
   static const String concept = 'concept';
 
   /// `[{targetId, amount}]`.
@@ -87,8 +87,8 @@ abstract final class MovementMapper {
       creditorUid: creditor,
       amount: amount,
       kind: DebtKind.fromWire(data[MovementFields.kind]),
-      eventId: data[MovementFields.eventId] as String?,
-      eventName: data[MovementFields.eventName] as String?,
+      outingId: data[MovementFields.outingId] as String?,
+      outingName: data[MovementFields.outingName] as String?,
       concept: data[MovementFields.concept] as String? ?? '',
       appliedTo: _applications(data[MovementFields.appliedTo]),
       account: _account(data[MovementFields.account]),
@@ -117,8 +117,8 @@ abstract final class MovementMapper {
     MovementFields.amount: movement.amount,
     if (movement.isDebt) ...{
       MovementFields.kind: movement.kind.wire,
-      MovementFields.eventId: movement.eventId,
-      MovementFields.eventName: movement.eventName,
+      MovementFields.outingId: movement.outingId,
+      MovementFields.outingName: movement.outingName,
     },
     MovementFields.concept: movement.concept.trim(),
     if (movement.isPayment)

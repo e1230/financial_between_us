@@ -167,7 +167,7 @@ class _MovementDetailSheetState extends ConsumerState<MovementDetailSheet> {
       ];
       if (targets.isNotEmpty) {
         final firstTarget = targets.first;
-        final name = firstTarget.eventName ?? firstTarget.concept;
+        final name = firstTarget.outingName ?? firstTarget.concept;
         row(
           BalancesStrings.appliedToLabel,
           Row(
@@ -180,8 +180,8 @@ class _MovementDetailSheetState extends ConsumerState<MovementDetailSheet> {
               ),
               SizedBox(width: tokens.space1),
               TypeChip(
-                firstTarget.kind == DebtKind.event
-                    ? TypeChipKind.event
+                firstTarget.kind == DebtKind.outing
+                    ? TypeChipKind.outing
                     : TypeChipKind.direct,
               ),
             ],
@@ -204,8 +204,8 @@ class _MovementDetailSheetState extends ConsumerState<MovementDetailSheet> {
         );
       }
     } else {
-      if (m.eventName case final event?) {
-        row(BalancesStrings.eventLabel, valueText(event));
+      if (m.outingName case final outing?) {
+        row(BalancesStrings.outingLabel, valueText(outing));
       }
       if (m.concept.isNotEmpty) {
         row(BalancesStrings.concepto, valueText(m.concept));

@@ -295,14 +295,14 @@ final class ContactByIdFamily extends $Family
   String toString() => r'contactByIdProvider';
 }
 
-/// How a party of a ledger or an event looks: the profile of a user, or a
+/// How a party of a ledger or an outing looks: the profile of a user, or a
 /// contact drawn like one (see [ContactParty.profileOf]). `null` while it
 /// loads or when it does not exist.
 
 @ProviderFor(partyProfile)
 final partyProfileProvider = PartyProfileFamily._();
 
-/// How a party of a ledger or an event looks: the profile of a user, or a
+/// How a party of a ledger or an outing looks: the profile of a user, or a
 /// contact drawn like one (see [ContactParty.profileOf]). `null` while it
 /// loads or when it does not exist.
 
@@ -314,7 +314,7 @@ final class PartyProfileProvider
           Stream<UserProfile?>
         >
     with $FutureModifier<UserProfile?>, $StreamProvider<UserProfile?> {
-  /// How a party of a ledger or an event looks: the profile of a user, or a
+  /// How a party of a ledger or an outing looks: the profile of a user, or a
   /// contact drawn like one (see [ContactParty.profileOf]). `null` while it
   /// loads or when it does not exist.
   PartyProfileProvider._({
@@ -363,7 +363,7 @@ final class PartyProfileProvider
 
 String _$partyProfileHash() => r'419c0e9b6e8f29846b0096a1d3b46b6e7dea3b5f';
 
-/// How a party of a ledger or an event looks: the profile of a user, or a
+/// How a party of a ledger or an outing looks: the profile of a user, or a
 /// contact drawn like one (see [ContactParty.profileOf]). `null` while it
 /// loads or when it does not exist.
 
@@ -378,7 +378,7 @@ final class PartyProfileFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// How a party of a ledger or an event looks: the profile of a user, or a
+  /// How a party of a ledger or an outing looks: the profile of a user, or a
   /// contact drawn like one (see [ContactParty.profileOf]). `null` while it
   /// loads or when it does not exist.
 

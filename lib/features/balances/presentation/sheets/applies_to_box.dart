@@ -27,7 +27,7 @@ class AppliesToBox extends StatelessWidget {
   final ValueChanged<PendingItem> onToggle;
 
   static String kindLabel(PendingKind kind) => switch (kind) {
-    PendingKind.event => BalancesStrings.event,
+    PendingKind.outing => BalancesStrings.outing,
     PendingKind.direct => BalancesStrings.direct,
     PendingKind.credit => BalancesStrings.credit,
   };

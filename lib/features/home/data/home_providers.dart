@@ -15,7 +15,7 @@ part 'home_providers.g.dart';
 HomeActivityRepository homeActivityRepository(Ref ref) =>
     MovementsHomeActivityRepository(
       ref.watch(movementsRepositoryProvider),
-      events: ref.watch(groupEventsRepositoryProvider),
+      outings: ref.watch(groupOutingsRepositoryProvider),
     );
 
 /// Period of the Home chart; kept while the app is open.

@@ -34,7 +34,7 @@
       ]
     },
     {
-      "collectionGroup": "events",
+      "collectionGroup": "outings",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "deleted", "order": "ASCENDING" },

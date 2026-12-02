@@ -55,7 +55,7 @@ DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 /// The Home chart of [uid] from the active [movements] of one group:
 ///
 /// - "Pagado": what [uid] paid in each slot: their payments and what they
-///   put to pay the bill of an event ([billsPaid]).
+///   put to pay the bill of an outing ([billsPaid]).
 /// - "Te deben" / "Debes": the balances at the end of each slot, person by
 ///   person, so debts between the same two people already cancelled each
 ///   other ([PairLedger] offsets them): someone who owes [uid] 5.000 net

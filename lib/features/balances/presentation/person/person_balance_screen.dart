@@ -238,14 +238,14 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
     UserProfile? other, {
     bool openReject = false,
   }) async {
-    // A debt of an event opens the event (a notification's "Rechazar" still
+    // A debt of an outing opens the outing (a notification's "Rechazar" still
     // opens the movement, to reject it).
-    final eventId = movement.eventId;
+    final outingId = movement.outingId;
     if (!openReject &&
         movement.isDebt &&
-        movement.kind == DebtKind.event &&
-        eventId != null) {
-      await context.push(AppRoutes.eventDetailFor(movement.groupId, eventId));
+        movement.kind == DebtKind.outing &&
+        outingId != null) {
+      await context.push(AppRoutes.outingDetailFor(movement.groupId, outingId));
       return;
     }
     final first = PersonNames.first(other);

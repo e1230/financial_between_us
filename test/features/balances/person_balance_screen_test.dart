@@ -37,7 +37,7 @@ void main() {
       expect(
         find.bySemanticsLabel(
           RegExp(
-            r'Bolos en Unicentro, evento, .*falta \$ 16\.000 de \$ 26\.000',
+            r'Bolos en Unicentro, salida, .*falta \$ 16\.000 de \$ 26\.000',
           ),
         ),
         findsOneWidget,
@@ -238,7 +238,7 @@ void main() {
       await tapAndSettle(tester, find.text('Registrar deuda'));
       expect(find.text('Con Felipe Castro'), findsOneWidget);
       expect(find.text('Felipe me debe'), findsOneWidget);
-      expect(find.text('Sin evento · deuda directa'), findsOneWidget);
+      expect(find.text('Sin salida · deuda directa'), findsOneWidget);
       expect(find.textContaining('Hoy, '), findsOneWidget);
 
       await tapAndSettle(tester, find.text('Registrar deuda').last);

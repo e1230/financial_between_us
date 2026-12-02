@@ -1,6 +1,6 @@
 import '../../contacts/data/contact_movements_repository.dart';
 import '../../contacts/domain/contact_party.dart';
-import '../../events/domain/group_event.dart';
+import '../../outings/domain/group_outing.dart';
 import '../domain/ledger_movement.dart';
 import '../domain/payment_allocation.dart';
 import 'movements_repository.dart';
@@ -81,9 +81,9 @@ class MovementActions {
   }
 
   /// [me] registers that [debtorUid] owes [creditorUid] [amount] in
-  /// [groupId]: of [event], or direct without one. Returns its id.
+  /// [groupId]: of [outing], or direct without one. Returns its id.
   ///
-  /// In the [ContactLedger] the debt is always direct: [event] (the outing
+  /// In the [ContactLedger] the debt is always direct: [outing] (the outing
   /// the contact went to) is only kept as its name and id.
   Future<String> registerDebt({
     required String me,
@@ -93,7 +93,7 @@ class MovementActions {
     required int amount,
     required String concept,
     required DateTime date,
-    GroupEvent? event,
+    GroupOuting? outing,
     PickedReceipt? receipt,
   }) async {
     final attachment = receipt == null
@@ -107,9 +107,9 @@ class MovementActions {
       debtorUid: debtorUid,
       creditorUid: creditorUid,
       amount: amount,
-      kind: event == null || isContacts ? DebtKind.direct : DebtKind.event,
-      eventId: event?.id,
-      eventName: event?.name,
+      kind: outing == null || isContacts ? DebtKind.direct : DebtKind.outing,
+      outingId: outing?.id,
+      outingName: outing?.name,
       concept: concept.trim(),
       attachment: attachment,
       date: date,

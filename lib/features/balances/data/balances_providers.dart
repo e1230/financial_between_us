@@ -5,7 +5,7 @@ import '../../../core/data/firestore_providers.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../contacts/data/contacts_providers.dart';
 import '../../contacts/domain/contact_party.dart';
-import '../../events/data/events_providers.dart';
+import '../../outings/data/outings_providers.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/domain/group.dart';
 import '../../notifications/data/notifications_data_providers.dart';
@@ -13,12 +13,12 @@ import '../../notifications/data/notifying_movements_repository.dart';
 import '../domain/balances_overview.dart';
 import '../domain/balances_scope.dart';
 import '../domain/debt.dart';
-import '../../events/domain/group_event.dart';
+import '../../outings/domain/group_outing.dart';
 import '../domain/ledger_movement.dart';
 import '../domain/pair_balances.dart';
 import '../domain/pair_ledger.dart';
 import '../domain/person_ledger.dart';
-import 'group_events_repository.dart';
+import 'group_outings_repository.dart';
 import 'movement_actions.dart';
 import 'movements_repository.dart';
 import 'receipt_picker.dart';
@@ -41,10 +41,10 @@ ReceiptUploader receiptUploader(Ref ref) =>
 @Riverpod(keepAlive: true)
 ReceiptPicker receiptPicker(Ref ref) => DeviceReceiptPicker();
 
-/// The events a debt can belong to, from the events module.
+/// The outings a debt can belong to, from the outings module.
 @Riverpod(keepAlive: true)
-GroupEventsRepository groupEventsRepository(Ref ref) =>
-    ref.watch(eventsRepositoryProvider);
+GroupOutingsRepository groupOutingsRepository(Ref ref) =>
+    ref.watch(outingsRepositoryProvider);
 
 @Riverpod(keepAlive: true)
 MovementActions movementActions(Ref ref) => MovementActions(
@@ -64,10 +64,10 @@ Future<LedgerMovement?> movementById(
     .watch(movementsRepositoryProvider)
     .fetchMovement(groupId: groupId, movementId: movementId);
 
-/// Events of [groupId] a debt can belong to, newest first.
+/// Outings of [groupId] a debt can belong to, newest first.
 @riverpod
-Stream<List<GroupEvent>> groupEvents(Ref ref, String groupId) =>
-    ref.watch(groupEventsRepositoryProvider).watch(groupId);
+Stream<List<GroupOuting>> groupOutings(Ref ref, String groupId) =>
+    ref.watch(groupOutingsRepositoryProvider).watch(groupId);
 
 /// Live movements of [groupId]; empty when the user is not in the group.
 ///

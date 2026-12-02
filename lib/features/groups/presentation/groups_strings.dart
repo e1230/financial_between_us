@@ -24,12 +24,12 @@ abstract final class GroupsStrings {
   static const String leaving = 'Saliendo del grupo';
   static String leaveTitle(String name) => '¿Salir de $name?';
   static const String leaveMemberText =
-      'Dejarás de ver sus eventos y saldos. Para volver necesitarás su código.';
+      'Dejarás de ver sus salidas y saldos. Para volver necesitarás su código.';
   static const String leaveTransferText =
-      'Dejarás de ver sus eventos y saldos. La administración pasará al '
+      'Dejarás de ver sus salidas y saldos. La administración pasará al '
       'miembro más antiguo del grupo.';
   static const String leaveToAdminText =
-      'Dejarás de ver sus eventos y saldos. La administración principal '
+      'Dejarás de ver sus salidas y saldos. La administración principal '
       'pasará al administrador más antiguo.';
   static const String leaveArchiveText =
       'Eres el único miembro: el grupo se archivará y su código dejará de '
@@ -105,7 +105,7 @@ abstract final class GroupsStrings {
   static const String removing = 'Eliminando del grupo';
   static String removeTitle(String name) => '¿Eliminar a $name del grupo?';
   static const String removeText =
-      'Dejará de ver sus eventos y saldos. Podrá volver a entrar con el '
+      'Dejará de ver sus salidas y saldos. Podrá volver a entrar con el '
       'código.';
   static const String pendingBalanceWarning =
       'Tiene saldos pendientes en el grupo. Se seguirán calculando con el '

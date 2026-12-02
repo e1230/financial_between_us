@@ -29,7 +29,7 @@ abstract class ExternalContact with _$ExternalContact {
 
   const ExternalContact._();
 
-  /// Their id in a ledger or an event (see [ContactParty]).
+  /// Their id in a ledger or an outing (see [ContactParty]).
   String get partyId => ContactParty.idOf(id);
 
   bool get isDeleted => deletedAt != null;

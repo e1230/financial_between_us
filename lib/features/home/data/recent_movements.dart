@@ -48,12 +48,12 @@ List<LedgerMovement> latestActiveOf({
     if (m.isActive && m.involves(me) && m.debtorUid != m.creditorUid) m,
 ]..sort((a, b) => compareChronologically(b, a))).take(limit).toList();
 
-/// Event or concept of a debt; for a payment, what it settled first.
+/// Outing or concept of a debt; for a payment, what it settled first.
 String _place(LedgerMovement m, Map<String, LedgerMovement> byId) {
-  if (m.isDebt) return m.eventName ?? m.concept;
+  if (m.isDebt) return m.outingName ?? m.concept;
   for (final a in m.appliedTo) {
     final debt = byId[a.targetId];
-    if (debt != null) return debt.eventName ?? debt.concept;
+    if (debt != null) return debt.outingName ?? debt.concept;
   }
   return m.note ?? m.concept;
 }

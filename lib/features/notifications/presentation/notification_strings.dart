@@ -82,11 +82,11 @@ abstract final class NotificationStrings {
     'Ya no cuenta en tu saldo',
   ].join(' · ');
 
-  // A new event, for the people in it.
-  static String eventCreated(String first, String event) =>
-      '${_with(first, _someone)} creó «$event»';
+  // A new outing, for the people in it.
+  static String outingCreated(String first, String outing) =>
+      '${_with(first, _someone)} creó «$outing»';
 
-  static String eventBody({
+  static String outingBody({
     required int share,
     required int paid,
     required String group,

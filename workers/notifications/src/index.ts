@@ -12,7 +12,7 @@ import {
   auditCheckFor,
   type Delivery,
   EventError,
-  eventDeliveries,
+  outingDeliveries,
   memberDelivery,
   movementDelivery,
   type NotifyRequest,
@@ -88,10 +88,10 @@ async function resolve(
   ]);
   if (group === null) throw new EventError(404, 'group not found');
 
-  if ('eventId' in notify) {
-    const event = await db.get(`${groupPath}/events/${notify.eventId}`);
-    if (event === null) throw new EventError(404, 'event not found');
-    return eventDeliveries({ caller, group, actor, event });
+  if ('outingId' in notify) {
+    const outing = await db.get(`${groupPath}/outings/${notify.outingId}`);
+    if (outing === null) throw new EventError(404, 'outing not found');
+    return outingDeliveries({ caller, group, actor, outing });
   }
 
   if ('movementIds' in notify) {

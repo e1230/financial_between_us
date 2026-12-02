@@ -8,8 +8,8 @@ import '../balances_text_styles.dart';
 
 /// Kinds of [TypeChip].
 enum TypeChipKind {
-  /// A debt of an event: user tint and soft color.
-  event,
+  /// A debt of an outing: user tint and soft color.
+  outing,
 
   /// A direct debt: white at 8 %.
   direct,
@@ -27,7 +27,7 @@ enum TypeChipKind {
   credit,
 }
 
-/// Pill with the type of a movement: "Evento", "Directo", "Pago",
+/// Pill with the type of a movement: "Salida", "Directo", "Pago",
 /// "Rechazado" (Inter 11/16, padding 1 × 8).
 class TypeChip extends StatelessWidget {
   const TypeChip(this.kind, {super.key});
@@ -35,7 +35,7 @@ class TypeChip extends StatelessWidget {
   final TypeChipKind kind;
 
   static String labelOf(TypeChipKind kind) => switch (kind) {
-    TypeChipKind.event => BalancesStrings.event,
+    TypeChipKind.outing => BalancesStrings.outing,
     TypeChipKind.direct => BalancesStrings.direct,
     TypeChipKind.paymentIn ||
     TypeChipKind.paymentOut => BalancesStrings.payment,
@@ -52,7 +52,7 @@ class TypeChip extends StatelessWidget {
       alpha: BalancesMetrics.neutralTint,
     );
     final (background, foreground) = switch (kind) {
-      TypeChipKind.event ||
+      TypeChipKind.outing ||
       TypeChipKind.paymentOut => (palette.userTint, palette.userSoft),
       TypeChipKind.direct ||
       TypeChipKind.credit => (neutral, tokens.textPrimary),

@@ -66,6 +66,13 @@ class AvatarMenuScreen extends ConsumerWidget {
         ),
         divider,
         MenuOptionTile(
+          icon: Icons.restaurant_outlined,
+          title: HomeStrings.menuOutings,
+          description: HomeStrings.menuOutingsText,
+          onTap: () => context.push(AppRoutes.outings),
+        ),
+        divider,
+        MenuOptionTile(
           icon: Icons.calendar_today_outlined,
           title: HomeStrings.menuEvents,
           description: HomeStrings.menuEventsText,

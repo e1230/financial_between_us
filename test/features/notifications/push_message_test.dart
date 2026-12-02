@@ -51,7 +51,7 @@ void main() {
 
   test('ignores data that is not a valid notification', () {
     expect(PushMessage.parse(const {}), isNull);
-    expect(PushMessage.parse(movementData({'type': 'event.created'})), isNull);
+    expect(PushMessage.parse(movementData({'type': 'outing.created'})), isNull);
     expect(PushMessage.parse(movementData({'recipientUid': ''})), isNull);
     expect(PushMessage.parse(movementData({'amount': '12.5'})), isNull);
     expect(PushMessage.parse(movementData({'movementType': 'gift'})), isNull);

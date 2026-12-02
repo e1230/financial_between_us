@@ -112,8 +112,8 @@ void main() {
         contacts: const [sampleLaura],
       );
       await tapAndSettle(tester, find.text('Registrar deuda'));
-      // No groups nor events to choose.
-      expect(find.text('Evento (opcional)'), findsNothing);
+      // No groups nor outings to choose.
+      expect(find.text('Salida (opcional)'), findsNothing);
       await tester.enterText(find.byType(TextField).first, '15000');
       await tester.enterText(find.byType(TextField).last, 'Taxi');
       await tester.pumpAndSettle();

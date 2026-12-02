@@ -59,7 +59,7 @@ final class HomeActivityRepositoryProvider
 }
 
 String _$homeActivityRepositoryHash() =>
-    r'dbb1a511aa3f35bce53ced82ba12cadce9928f7e';
+    r'04d137c8e1d9e33fbbb6572d491830f249be4199';
 
 /// Period of the Home chart; kept while the app is open.
 

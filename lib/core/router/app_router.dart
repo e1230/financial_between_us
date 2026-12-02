@@ -18,11 +18,8 @@ import '../../features/balances/presentation/balances_screen.dart';
 import '../../features/balances/presentation/person/person_balance_screen.dart';
 import '../../features/contacts/domain/contact_party.dart';
 import '../../features/contacts/presentation/contacts_screen.dart';
-import '../../features/events/presentation/detail/event_detail_screen.dart';
-import '../../features/events/presentation/events_metrics.dart';
 import '../../features/events/presentation/events_screen.dart';
-import '../../features/events/presentation/form/event_form_screen.dart';
-import '../../features/events/presentation/photos/event_photos_viewer.dart';
+import '../../features/events/presentation/new_event_screen.dart';
 import '../../features/groups/presentation/group_detail_screen.dart';
 import '../../features/groups/presentation/groups_screen.dart';
 import '../../features/home/presentation/home_metrics.dart';
@@ -30,6 +27,11 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
 import '../../features/home/presentation/menu/avatar_menu_screen.dart';
 import '../../features/onboarding/presentation/walkthrough_screen.dart';
+import '../../features/outings/presentation/detail/outing_detail_screen.dart';
+import '../../features/outings/presentation/form/outing_form_screen.dart';
+import '../../features/outings/presentation/outings_metrics.dart';
+import '../../features/outings/presentation/outings_screen.dart';
+import '../../features/outings/presentation/photos/outing_photos_viewer.dart';
 import '../../features/payment_accounts/presentation/form/edit_payment_account_screen.dart';
 import '../../features/payment_accounts/presentation/form/payment_account_form_screen.dart';
 import '../../features/payment_accounts/presentation/payment_accounts_screen.dart';
@@ -77,12 +79,18 @@ abstract final class AppRoutes {
   /// "Saldos" does not stack the catalog).
   static const String contactBalance = '/contact/:contactId';
   static const String groupDetail = '/groups/:groupId';
+
+  /// Form of a new event (placeholder until the events module arrives).
   static const String newEvent = '/events/new';
 
-  /// Detail of an event; `?group=` is its group id.
-  static const String eventDetail = '/events/:eventId';
-  static const String editEvent = '/events/:eventId/edit';
-  static const String eventPhotos = '/events/:eventId/photos';
+  /// The outings of the active group.
+  static const String outings = '/outings';
+  static const String newOuting = '/outings/new';
+
+  /// Detail of an outing; `?group=` is its group id.
+  static const String outingDetail = '/outings/:outingId';
+  static const String editOuting = '/outings/:outingId/edit';
+  static const String outingPhotos = '/outings/:outingId/photos';
   static const String indexQuery = 'index';
 
   // Auth (nested so the back stack follows the auth flow).
@@ -119,25 +127,25 @@ abstract final class AppRoutes {
   /// Balance with the contact [contactId].
   static String contactBalanceFor(String contactId) => '/contact/$contactId';
 
-  /// Detail of the event [eventId] of [groupId].
-  static String eventDetailFor(String groupId, String eventId) => Uri(
-    path: '$events/$eventId',
+  /// Detail of the outing [outingId] of [groupId].
+  static String outingDetailFor(String groupId, String outingId) => Uri(
+    path: '$outings/$outingId',
     queryParameters: {groupQuery: groupId},
   ).toString();
 
-  /// Form to edit the event [eventId] of [groupId].
-  static String editEventFor(String groupId, String eventId) => Uri(
-    path: '$events/$eventId/edit',
+  /// Form to edit the outing [outingId] of [groupId].
+  static String editOutingFor(String groupId, String outingId) => Uri(
+    path: '$outings/$outingId/edit',
     queryParameters: {groupQuery: groupId},
   ).toString();
 
-  /// The photos of the event [eventId] of [groupId], from [index].
-  static String eventPhotosFor(
+  /// The photos of the outing [outingId] of [groupId], from [index].
+  static String outingPhotosFor(
     String groupId,
-    String eventId, {
+    String outingId, {
     int index = 0,
   }) => Uri(
-    path: '$events/$eventId/photos',
+    path: '$outings/$outingId/photos',
     queryParameters: {groupQuery: groupId, indexQuery: '$index'},
   ).toString();
 
@@ -294,72 +302,14 @@ StatefulShellRoute homeShellRoute() {
             path: AppRoutes.events,
             builder: (context, state) => const EventsScreen(),
             routes: [
-              // Before `:eventId`, so "new" is not taken for an id.
               GoRoute(
                 path: _child(AppRoutes.newEvent, of: AppRoutes.events),
                 parentNavigatorKey: rootNavigatorKey,
                 pageBuilder: (context, state) => MaterialPage<void>(
                   key: state.pageKey,
                   fullscreenDialog: true,
-                  child: EventFormScreen(
-                    groupId: state.uri.queryParameters[AppRoutes.groupQuery],
-                  ),
+                  child: const NewEventScreen(),
                 ),
-              ),
-              GoRoute(
-                path: _child(AppRoutes.eventDetail, of: AppRoutes.events),
-                parentNavigatorKey: rootNavigatorKey,
-                pageBuilder: (context, state) => _eventPage(context, state),
-                routes: [
-                  GoRoute(
-                    path: _child(
-                      AppRoutes.eventPhotos,
-                      of: AppRoutes.eventDetail,
-                    ),
-                    parentNavigatorKey: rootNavigatorKey,
-                    pageBuilder: (context, state) {
-                      final duration = MediaQuery.disableAnimationsOf(context)
-                          ? EventsMetrics.reducedFade
-                          : EventsMetrics.heroFlight;
-                      return CustomTransitionPage<void>(
-                        key: state.pageKey,
-                        transitionDuration: duration,
-                        reverseTransitionDuration: duration,
-                        child: EventPhotosViewer(
-                          groupId:
-                              state.uri.queryParameters[AppRoutes.groupQuery] ??
-                              '',
-                          eventId: state.pathParameters['eventId']!,
-                          initialIndex:
-                              int.tryParse(
-                                state.uri.queryParameters[AppRoutes
-                                        .indexQuery] ??
-                                    '',
-                              ) ??
-                              0,
-                        ),
-                        transitionsBuilder: (context, animation, _, child) =>
-                            FadeTransition(opacity: animation, child: child),
-                      );
-                    },
-                  ),
-                  GoRoute(
-                    path: _child(
-                      AppRoutes.editEvent,
-                      of: AppRoutes.eventDetail,
-                    ),
-                    parentNavigatorKey: rootNavigatorKey,
-                    pageBuilder: (context, state) => MaterialPage<void>(
-                      key: state.pageKey,
-                      fullscreenDialog: true,
-                      child: EventFormScreen(
-                        groupId:
-                            state.uri.queryParameters[AppRoutes.groupQuery],
-                        eventId: state.pathParameters['eventId'],
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -441,6 +391,70 @@ List<RouteBase> overShellRoutes() => [
     ],
   ),
   GoRoute(
+    path: AppRoutes.outings,
+    parentNavigatorKey: rootNavigatorKey,
+    builder: (context, state) => const OutingsScreen(),
+    routes: [
+      // Before `:outingId`, so "new" is not taken for an id.
+      GoRoute(
+        path: _child(AppRoutes.newOuting, of: AppRoutes.outings),
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MaterialPage<void>(
+          key: state.pageKey,
+          fullscreenDialog: true,
+          child: OutingFormScreen(
+            groupId: state.uri.queryParameters[AppRoutes.groupQuery],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: _child(AppRoutes.outingDetail, of: AppRoutes.outings),
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _outingPage(context, state),
+        routes: [
+          GoRoute(
+            path: _child(AppRoutes.outingPhotos, of: AppRoutes.outingDetail),
+            parentNavigatorKey: rootNavigatorKey,
+            pageBuilder: (context, state) {
+              final duration = MediaQuery.disableAnimationsOf(context)
+                  ? OutingsMetrics.reducedFade
+                  : OutingsMetrics.heroFlight;
+              return CustomTransitionPage<void>(
+                key: state.pageKey,
+                transitionDuration: duration,
+                reverseTransitionDuration: duration,
+                child: OutingPhotosViewer(
+                  groupId:
+                      state.uri.queryParameters[AppRoutes.groupQuery] ?? '',
+                  outingId: state.pathParameters['outingId']!,
+                  initialIndex:
+                      int.tryParse(
+                        state.uri.queryParameters[AppRoutes.indexQuery] ?? '',
+                      ) ??
+                      0,
+                ),
+                transitionsBuilder: (context, animation, _, child) =>
+                    FadeTransition(opacity: animation, child: child),
+              );
+            },
+          ),
+          GoRoute(
+            path: _child(AppRoutes.editOuting, of: AppRoutes.outingDetail),
+            parentNavigatorKey: rootNavigatorKey,
+            pageBuilder: (context, state) => MaterialPage<void>(
+              key: state.pageKey,
+              fullscreenDialog: true,
+              child: OutingFormScreen(
+                groupId: state.uri.queryParameters[AppRoutes.groupQuery],
+                outingId: state.pathParameters['outingId'],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ],
+  ),
+  GoRoute(
     path: AppRoutes.contacts,
     parentNavigatorKey: rootNavigatorKey,
     builder: (context, state) => const ContactsScreen(),
@@ -500,23 +514,23 @@ CustomTransitionPage<void> _menuPage(
   );
 }
 
-/// The detail of an event: a fade of 350 ms while the cover flies as a
+/// The detail of an outing: a fade of 350 ms while the cover flies as a
 /// Hero from its card. With `MediaQuery.disableAnimations`, 150 ms. A
 /// missing `?group=` means the active group.
-CustomTransitionPage<void> _eventPage(
+CustomTransitionPage<void> _outingPage(
   BuildContext context,
   GoRouterState state,
 ) {
   final duration = MediaQuery.disableAnimationsOf(context)
-      ? EventsMetrics.reducedFade
-      : EventsMetrics.heroFlight;
+      ? OutingsMetrics.reducedFade
+      : OutingsMetrics.heroFlight;
   return CustomTransitionPage<void>(
     key: state.pageKey,
     transitionDuration: duration,
     reverseTransitionDuration: duration,
-    child: EventDetailScreen(
+    child: OutingDetailScreen(
       groupId: state.uri.queryParameters[AppRoutes.groupQuery] ?? '',
-      eventId: state.pathParameters['eventId']!,
+      outingId: state.pathParameters['outingId']!,
     ),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(

@@ -7,7 +7,7 @@ part 'ledger_movement.freezed.dart';
 /// What a [LedgerMovement] records. The `wire` value is what Firestore
 /// stores.
 enum LedgerMovementType {
-  /// Someone owes someone else ("Registrar deuda", or a share of an event).
+  /// Someone owes someone else ("Registrar deuda", or a share of an outing).
   debt('debt'),
 
   /// Someone paid (part of) what they owed.
@@ -28,10 +28,10 @@ enum LedgerMovementType {
 
 /// Where a debt comes from.
 enum DebtKind {
-  /// A share of an event (an outing whose bill was split).
-  event('event'),
+  /// A share of an outing (an outing whose bill was split).
+  outing('outing'),
 
-  /// Registered by hand, without an event ("deuda natural").
+  /// Registered by hand, without an outing ("deuda natural").
   direct('direct');
 
   const DebtKind(this.wire);
@@ -147,9 +147,9 @@ abstract class LedgerMovement with _$LedgerMovement {
     /// Only for debts.
     @Default(DebtKind.direct) DebtKind kind,
 
-    /// Only for debts of an event.
-    String? eventId,
-    String? eventName,
+    /// Only for debts of an outing.
+    String? outingId,
+    String? outingName,
 
     /// Debt: what it was for ("Taxi"). Payment: empty.
     @Default('') String concept,
@@ -202,8 +202,8 @@ abstract class LedgerMovement with _$LedgerMovement {
   String get recipientUid => otherParty(createdBy);
 
   /// Only the recipient rejects, and only while it is active. A debt of an
-  /// event may be written by someone who is not a party (whoever created
-  /// the event); then only its debtor rejects it.
+  /// outing may be written by someone who is not a party (whoever created
+  /// the outing); then only its debtor rejects it.
   bool canReject(String uid) =>
       isActive &&
       involves(uid) &&
