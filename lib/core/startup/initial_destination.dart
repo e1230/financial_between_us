@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../features/app_update/data/installed_build.dart';
 import '../../features/auth/data/auth_providers.dart';
 import '../../features/auth/domain/session_destination.dart';
 import '../../features/onboarding/data/onboarding_repository.dart';
@@ -46,11 +47,17 @@ Future<InitialDestination> initialDestination(Ref ref) async {
   await ref.watch(appStartupProvider.future);
   final user = ref.watch(firebaseAuthProvider).currentUser;
   final repository = ref.watch(onboardingRepositoryProvider);
-  final session = user == null
-      ? null
-      : sessionDestinationFor(
-          await ref.read(userProfileRepositoryProvider).fetch(user.uid),
-        );
+  SessionDestination? session;
+  if (user != null) {
+    final profiles = ref.read(userProfileRepositoryProvider);
+    // The rules compare this build with the minimum one: stamp it before
+    // the Home starts reading.
+    await profiles.stampClientBuild(
+      user.uid,
+      await ref.read(installedBuildProvider.future),
+    );
+    session = sessionDestinationFor(await profiles.fetch(user.uid));
+  }
   return resolveInitialDestination(
     session: session,
     hasEverSignedIn: await repository.hasEverSignedIn(),

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../app_update/data/installed_build.dart';
 import '../../profile/data/profile_providers.dart';
 import '../../profile/data/user_profile_repository.dart';
 import '../../profile/domain/profile_validators.dart';
@@ -62,12 +63,17 @@ class FirebaseAuthRepository implements AuthRepository {
     required this._google,
     required this._nicknames,
     required this._profiles,
+    required this._installedBuild,
   });
 
   final FirebaseAuth _auth;
   final GoogleSignIn _google;
   final NicknameRepository _nicknames;
   final UserProfileRepository _profiles;
+
+  /// Build of the installed app, stamped on the profile (see
+  /// [UserProfileRepository.stampClientBuild]).
+  final Future<int> Function() _installedBuild;
 
   /// Language of the emails Firebase sends (password reset).
   static const String emailLanguage = 'es';
@@ -87,8 +93,12 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
-  Future<SessionDestination> _destinationFor(User user) async =>
-      sessionDestinationFor(await _profiles.fetch(user.uid));
+  /// Stamps the build before the session moves on, so the security rules
+  /// let the first reads of the Home through.
+  Future<SessionDestination> _destinationFor(User user) async {
+    await _profiles.stampClientBuild(user.uid, await _installedBuild());
+    return sessionDestinationFor(await _profiles.fetch(user.uid));
+  }
 
   @override
   Future<SessionDestination> signIn({
@@ -130,6 +140,7 @@ class FirebaseAuthRepository implements AuthRepository {
         nickname: name,
         email: address,
         displayName: name,
+        appBuild: await _installedBuild(),
       );
     } catch (_) {
       // DECISIÓN: the account is deleted on any failure (not only a taken
@@ -184,6 +195,7 @@ class FirebaseAuthRepository implements AuthRepository {
       nickname: name,
       email: user.email ?? '',
       displayName: googleName.isEmpty ? name : googleName,
+      appBuild: await _installedBuild(),
     );
     return SessionDestination.completeProfile;
   });
@@ -251,4 +263,5 @@ AuthRepository authRepository(Ref ref) => FirebaseAuthRepository(
   google: ref.watch(googleSignInProvider),
   nicknames: ref.watch(nicknameRepositoryProvider),
   profiles: ref.watch(userProfileRepositoryProvider),
+  installedBuild: () => ref.read(installedBuildProvider.future),
 );

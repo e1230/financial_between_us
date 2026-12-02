@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/data/firestore_providers.dart';
+import '../../app_update/data/client_build_stamp.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../notifications/data/notifications_data_providers.dart';
 import '../../notifications/data/notifying_groups_repository.dart';
@@ -107,6 +108,8 @@ MembershipIndexRepository membershipIndexRepository(Ref ref) =>
 Future<void> membershipIndexSync(Ref ref) async {
   final user = await ref.watch(authStateChangesProvider.future);
   if (user == null) return;
+  // The rules deny the index until the build is stamped on the profile.
+  await ref.watch(clientBuildStampProvider.future);
   final groups = await ref.watch(myGroupsProvider.future);
   final index = ref.watch(membershipIndexRepositoryProvider);
   try {

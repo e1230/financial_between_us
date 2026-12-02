@@ -14,6 +14,9 @@ abstract final class UserProfileFields {
   static const String createdAt = 'createdAt';
   static const String updatedAt = 'updatedAt';
   static const String deletedAt = 'deletedAt';
+
+  /// Build of the app that last signed in (see `appConfig` rules).
+  static const String appBuild = 'appBuild';
 }
 
 /// Converts `users/{uid}` documents to [UserProfile] and back.
@@ -47,6 +50,7 @@ abstract final class UserProfileMapper {
     required String nickname,
     required String email,
     required String displayName,
+    required int appBuild,
   }) => {
     UserProfileFields.displayName: displayName,
     UserProfileFields.nickname: nickname,
@@ -57,6 +61,12 @@ abstract final class UserProfileMapper {
     UserProfileFields.createdAt: FieldValue.serverTimestamp(),
     UserProfileFields.updatedAt: FieldValue.serverTimestamp(),
     UserProfileFields.deletedAt: null,
+    UserProfileFields.appBuild: appBuild,
+  };
+
+  /// The only field written by `stampClientBuild`.
+  static Map<String, Object?> clientBuild(int build) => {
+    UserProfileFields.appBuild: build,
   };
 
   /// Fields written when the user finishes "Completa tu perfil".

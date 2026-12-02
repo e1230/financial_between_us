@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../core/startup/app_startup.dart';
 import '../../../core/startup/app_version.dart';
 import '../../../core/startup/initial_destination.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../app_update/data/app_update_providers.dart';
 import '../../notifications/presentation/notifications_providers.dart';
 import '../../onboarding/presentation/walkthrough_pages.dart';
 import 'fbu_splash_animation.dart';
@@ -24,7 +26,27 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  /// How long the splash waits for the update policy before moving on
+  /// (fail-open: a slow or unreachable policy never traps the user).
+  static const Duration updateCheckTimeout = Duration(seconds: 4);
+
   bool _precached = false;
+  bool _updateCheckTimedOut = false;
+  Timer? _updateCheckTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateCheckTimer = Timer(updateCheckTimeout, () {
+      if (mounted) setState(() => _updateCheckTimedOut = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _updateCheckTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -73,6 +95,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     });
 
     final destination = ref.watch(initialDestinationProvider);
+    // Wait for the first update status, so the Home is never shown for an
+    // instant before the blocking screen covers it.
+    final update = ref.watch(updateStatusProvider);
+    final updateChecked =
+        update.hasValue || update.hasError || _updateCheckTimedOut;
     final version = ref.watch(appVersionProvider).value;
     // The splash is the brand: always the brand green, never the user's
     // color (the app theme switches to it as soon as the profile loads).
@@ -81,7 +108,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       child: destination.hasError && !destination.isLoading
           ? StartupErrorView(onRetry: _retry)
           : FbuSplashAnimation(
-              ready: destination.hasValue && !destination.isLoading,
+              ready:
+                  destination.hasValue &&
+                  !destination.isLoading &&
+                  updateChecked,
               onFinished: () => _navigate(destination.requireValue),
               caption: version == null ? null : 'Versión $version',
             ),

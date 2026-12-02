@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:financial_between_us/core/startup/app_startup.dart';
 import 'package:financial_between_us/core/startup/initial_destination.dart';
+import 'package:financial_between_us/features/app_update/data/installed_build.dart';
 import 'package:financial_between_us/features/auth/data/auth_providers.dart';
 import 'package:financial_between_us/features/auth/domain/session_destination.dart';
 import 'package:financial_between_us/features/onboarding/data/onboarding_repository.dart';
@@ -68,6 +69,7 @@ void main() {
       return ProviderContainer.test(
         overrides: [
           appStartupProvider.overrideWith((ref) async {}),
+          installedBuildProvider.overrideWith((ref) async => 3),
           firebaseAuthProvider.overrideWithValue(
             FakeFirebaseAuth(currentUser: user),
           ),
@@ -110,6 +112,27 @@ void main() {
       expect(destination, InitialDestination.home);
     });
 
+    test('stamps the installed build on the profile of the session', () async {
+      final profiles = FakeUserProfileRepository(
+        profiles: {'uid-1': profile.copyWith(profileCompleted: true)},
+      );
+      final c = ProviderContainer.test(
+        overrides: [
+          appStartupProvider.overrideWith((ref) async {}),
+          installedBuildProvider.overrideWith((ref) async => 3),
+          firebaseAuthProvider.overrideWithValue(
+            FakeFirebaseAuth(currentUser: FakeUser()),
+          ),
+          onboardingRepositoryProvider.overrideWithValue(
+            OnboardingRepository(FakeSharedPreferencesAsync()),
+          ),
+          userProfileRepositoryProvider.overrideWithValue(profiles),
+        ],
+      );
+      await c.read(initialDestinationProvider.future);
+      expect(profiles.stamps, {'uid-1': 3});
+    });
+
     test('closed the app before finishing the profile → complete it', () async {
       final destination = await container(
         user: FakeUser(),
@@ -132,6 +155,7 @@ void main() {
       final c = ProviderContainer.test(
         overrides: [
           appStartupProvider.overrideWith((ref) => startup.future),
+          installedBuildProvider.overrideWith((ref) async => 3),
           firebaseAuthProvider.overrideWithValue(FakeFirebaseAuth()),
           onboardingRepositoryProvider.overrideWithValue(
             OnboardingRepository(FakeSharedPreferencesAsync()),

@@ -41,6 +41,7 @@ lib/
     events/      # Eventos (pestaña y «Agregar evento»): planes con varias secciones (cada una se llena como una salida), consolidado y liquidación mínima
     balances/    # Saldos: movimientos (deudas y pagos), cálculo por par, detalle por persona
     notifications/  # push: eventos al Worker, tokens FCM, notificaciones locales y sus acciones
+    app_update/  # versiones: política remota (appConfig/android), pantalla de actualización obligatoria y diálogo opcional
 workers/
   notifications/ # Cloudflare Worker que valida y envía los push (vitest, wrangler)
 ```
@@ -52,7 +53,8 @@ workers/
 ## Modelo de datos (Firestore)
 
 ```
-users/{uid}                      displayName, nickname, email, photoUrl, color (#RRGGBB), …
+appConfig/{platform}             minBuild (int), latestBuild (int), latestVersion (string), updateUrl?, message? (solo `android`; se edita a mano en la consola; lectura pública)
+users/{uid}                      displayName, nickname, email, photoUrl, color (#RRGGBB), appBuild? (int, build instalado), …
   paymentAccounts/{aid}          name, type (breb|nequi|daviplata|cash|other), keyType? (phone|email|document|alias),
                                  reference (sin formato; "" en cash), createdAt, updatedAt, deletedAt
   contacts/{cid}                 name (2–40), color (#RRGGBB), createdAt, updatedAt, deletedAt (personas externas; solo el dueño)
@@ -154,6 +156,18 @@ groups/{groupId}                 name, code, ownerUid, admins: [uid], requiresAp
   - "Te deben" y "Debes" son los saldos netos por persona al cierre de cada franja.
 
   `FakeHomeActivityRepository`, `FakeOutingsRepository` y `FakeEventsRepository` (con los datos de las capturas) viven solo en `test/support`.
+
+## Versiones (actualización obligatoria y recomendada)
+
+La app se reparte como APK de release por chat (sin Play Store). La política vive en un único documento de Firestore, `appConfig/android`, que se edita a mano desde la consola: `minBuild` (int), `latestBuild` (int), `latestVersion` (texto, solo se muestra, ej. `"1.1.0"`), `updateUrl?` (link de descarga) y `message?`.
+
+- **Se compara por build** (`versionCode`, el `+N` del `pubspec.yaml`; `PackageInfo.buildNumber` en `installedBuildProvider`), nunca por el texto de la versión ni por el `VERSION` del `.env` (que solo se muestra). Cada release sube el `+N`. 1.1.0 = `1.1.0+3`.
+- `evaluateUpdate` (puro, con tests) devuelve `UpdateRequired` (build < `minBuild`), `UpdateOptional` (build < `latestBuild`) o `UpToDate`. **Fail-open**: sin documento, sin red o malformado, la app sigue funcionando.
+- `updateStatusProvider` escucha el documento, así que subir `minBuild` bloquea al instante las apps abiertas. **Obligatoria:** `FbuApp` (builder de `MaterialApp.router`) cubre cualquier ruta con `UpdateRequiredScreen` (sin botón atrás; con `updateUrl` muestra «Descargar actualización», sin él «Pídele el APK nuevo a quien administra la app»). El splash espera el primer estado (máx. ~4 s). **Recomendada:** `HomeShell` muestra `UpdateAvailableDialog` una vez por sesión; «Ahora no» guarda el `latestBuild` en `SharedPreferencesAsync` (`fbu.dismissed_update_build`) y no vuelve a salir hasta que cambie. El link se abre con `AppSettings.openUrl` (canal `fbu/system`, `ACTION_VIEW`).
+- **Las versiones viejas no tienen esta pantalla**, así que las frenan las **reglas de Firestore**: cada build nuevo escribe su número en `users/{uid}.appBuild` (`UserProfileRepository.stampClientBuild`, solo si cambia; se espera en `FirebaseAuthRepository._destinationFor`, en `initialDestinationProvider` y en `clientBuildStampProvider`, de la que dependen `membershipIndexSyncProvider` y `pushSyncProvider`; `createWithNickname` lo incluye al crear el perfil). Las reglas (`supportedClient()`) dejan pasar si `appConfig/android` no existe o si `appBuild >= minBuild`; `signedIn()` = sesión + `supportedClient()`. Solo `nicknames` (create), `users/{uid}` y `users/{uid}/fcmTokens` usan `authenticated()` (sin la puerta) porque deben funcionar antes del sello. El Worker usa service account y no se ve afectado.
+- **Orden de publicación:** (1) compilar el APK nuevo, firmado con la misma llave de siempre; (2) crear/actualizar `appConfig/android` (para 1.1.0: `minBuild: 3`, `latestBuild: 3`, `latestVersion: "1.1.0"`, y `updateUrl` si el APK está en un link); (3) publicar las reglas (`firebase deploy --only firestore:rules`; desde aquí las versiones sin sello ven errores en todo); (4) mandar el APK. Para solo sugerir una versión, subir `latestBuild`/`latestVersion`; para exigirla, subir `minBuild`.
+- **Rollback:** borrar `appConfig/android` o poner `minBuild: 0` desbloquea a todos.
+- **Subir de versión:** `/subir-version X.Y.Z [obligatoria]` (`.claude/skills/subir-version/SKILL.md`) sube `pubspec.yaml` a `X.Y.Z+(N+1)`, revisa solo la línea `VERSION` del `.env` (no la edita) y da los valores de `appConfig/android` (`latestBuild`, `latestVersion` y, si es obligatoria, `minBuild`, que se sube después de mandar el APK).
 
 ## Reglas de negocio (no negociables)
 

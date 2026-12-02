@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/data/firestore_collections.dart';
@@ -20,7 +22,16 @@ abstract interface class UserProfileRepository {
     required String nickname,
     required String email,
     required String displayName,
+    required int appBuild,
   });
+
+  /// Records the installed build in `users/{uid}.appBuild`, which the
+  /// security rules compare with the minimum build of `appConfig`.
+  ///
+  /// Writes only when the stored value differs and does nothing while
+  /// `users/{uid}` does not exist. Never throws: a failure is logged and the
+  /// flow goes on (the rules then deny the data until it succeeds).
+  Future<void> stampClientBuild(String uid, int build);
 
   /// The profile, or `null` if `users/{uid}` does not exist.
   Future<UserProfile?> fetch(String uid);
@@ -66,6 +77,7 @@ class FirestoreUserProfileRepository implements UserProfileRepository {
     required String nickname,
     required String email,
     required String displayName,
+    required int appBuild,
   }) {
     final nicknameRef = _nickname(nickname);
     return _firestore.runTransaction((transaction) async {
@@ -79,9 +91,27 @@ class FirestoreUserProfileRepository implements UserProfileRepository {
             nickname: nickname,
             email: email,
             displayName: displayName,
+            appBuild: appBuild,
           ),
         );
     });
+  }
+
+  @override
+  Future<void> stampClientBuild(String uid, int build) async {
+    try {
+      final snapshot = await _user(uid).get();
+      final data = snapshot.data();
+      if (data == null || data[UserProfileFields.appBuild] == build) return;
+      await _user(uid).update(UserProfileMapper.clientBuild(build));
+    } catch (error, stackTrace) {
+      developer.log(
+        'Could not stamp the app build',
+        name: 'fbu.app_update',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   @override

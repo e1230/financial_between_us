@@ -522,4 +522,4 @@ final class MembershipIndexSyncProvider
 }
 
 String _$membershipIndexSyncHash() =>
-    r'0a497d334d0fa6ece4762873ed0fb95f8bc79ce6';
+    r'1d9af4a0f7163f20aef472911aa875317b169062';

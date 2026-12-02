@@ -26,6 +26,7 @@ void main() {
       google: google,
       nicknames: nicknames,
       profiles: profiles,
+      installedBuild: () async => 3,
     );
   });
 
@@ -45,6 +46,15 @@ void main() {
         password: 'cuentasclaras',
       );
       expect(destination, SessionDestination.home);
+    });
+
+    test('stamps the installed build on the profile', () async {
+      completeProfileOf('uid-juan@correo.com');
+      await repository.signIn(
+        identifier: 'juan@correo.com',
+        password: 'cuentasclaras',
+      );
+      expect(profiles.stamps, {'uid-juan@correo.com': 3});
     });
 
     test('with a nickname, in any case', () async {

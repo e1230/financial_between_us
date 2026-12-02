@@ -5,6 +5,8 @@ import 'package:financial_between_us/core/startup/app_version.dart';
 import 'package:financial_between_us/core/startup/initial_destination.dart';
 import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/core/theme/app_tokens.dart';
+import 'package:financial_between_us/features/app_update/data/app_update_providers.dart';
+import 'package:financial_between_us/features/app_update/domain/update_policy.dart';
 import 'package:financial_between_us/features/splash/presentation/splash_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,9 @@ void main() {
         overrides: [
           initialDestinationProvider.overrideWith((ref) => pending.future),
           appVersionProvider.overrideWith((ref) async => '1.0.0'),
+          updateStatusProvider.overrideWith(
+            (ref) => Stream.value(const UpToDate()),
+          ),
         ],
         child: MaterialApp(
           // A signed-in user with a coral accent.
@@ -42,6 +47,9 @@ void main() {
             (ref) => Completer<InitialDestination>().future,
           ),
           appVersionProvider.overrideWith((ref) async => '1.0.0'),
+          updateStatusProvider.overrideWith(
+            (ref) => Stream.value(const UpToDate()),
+          ),
         ],
         child: const MaterialApp(home: SplashScreen()),
       ),

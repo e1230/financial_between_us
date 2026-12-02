@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme_provider.dart';
 import 'core/theme/app_tokens.dart';
+import 'features/app_update/data/app_update_providers.dart';
+import 'features/app_update/domain/update_policy.dart';
+import 'features/app_update/presentation/update_required_screen.dart';
 import 'features/auth/data/sign_in_tracker.dart';
 import 'features/groups/data/groups_providers.dart';
 import 'features/groups/data/invite_links.dart';
@@ -67,8 +70,33 @@ class FbuApp extends ConsumerWidget {
           : AppTokens.dark.motionMedium,
       routerConfig: ref.watch(appRouterProvider),
       // Opens what a tapped notification points to.
-      builder: (context, child) =>
-          NotificationRouteListener(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => _UpdateGate(
+        child: NotificationRouteListener(
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Covers every route with [UpdateRequiredScreen] while the installed build
+/// is below the minimum one. The app underneath stays mounted (hidden) so it
+/// comes back as it was if the requirement is lifted.
+class _UpdateGate extends ConsumerWidget {
+  const _UpdateGate({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(updateStatusProvider).value;
+    final required = status is UpdateRequired ? status : null;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(offstage: required != null, child: child),
+        if (required != null) UpdateRequiredScreen(config: required.config),
+      ],
     );
   }
 }

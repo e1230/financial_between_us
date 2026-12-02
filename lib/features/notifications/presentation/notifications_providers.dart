@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/startup/app_startup.dart';
+import '../../app_update/data/client_build_stamp.dart';
 import '../../auth/data/auth_providers.dart';
 import '../data/notifications_data_providers.dart';
 import '../domain/push_message.dart';
@@ -86,6 +87,7 @@ Future<void> notificationsSetup(Ref ref) async {
 Future<void> pushSync(Ref ref) async {
   final user = await ref.watch(authStateChangesProvider.future);
   if (user == null) return;
+  await ref.watch(clientBuildStampProvider.future);
   await ref.watch(notificationsSetupProvider.future);
   final registration = ref.watch(pushRegistrationProvider);
   final local = ref.watch(localNotificationsProvider);

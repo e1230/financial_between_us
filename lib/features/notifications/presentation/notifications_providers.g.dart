@@ -210,7 +210,7 @@ final class PushSyncProvider
   }
 }
 
-String _$pushSyncHash() => r'ea5d1baba43075b19b6070c4f9990b92e033bfa2';
+String _$pushSyncHash() => r'747c95b856f5c05fb2d56e18c6d4e5dba9280442';
 
 /// Asks for the notifications permission (Android 13+) the first time the
 /// user reaches the Home; never again after that, whatever they answer

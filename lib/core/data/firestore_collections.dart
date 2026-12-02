@@ -1,6 +1,11 @@
 /// Names of the Firestore collections, so no widget or repository hardcodes
 /// them.
 abstract final class FirestoreCollections {
+  /// `appConfig/{platform}` → `{minBuild, latestBuild, latestVersion,
+  /// updateUrl?, message?}`: remote version policy, edited by hand from the
+  /// Firebase console and readable by anyone (even before signing in).
+  static const String appConfig = 'appConfig';
+
   /// `users/{uid}`: profile of each user.
   static const String users = 'users';
 

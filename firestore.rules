@@ -6,12 +6,39 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
+    // A Firebase Auth session, whatever build of the app opened it.
+    // Only what must work BEFORE the build is stamped on the profile uses
+    // this directly (see `supportedClient`): nicknames, `users/{uid}` and
+    // `users/{uid}/fcmTokens`. Everything else uses `signedIn()`.
+    function authenticated() {
       return request.auth != null;
+    }
+
+    // Remote version policy `appConfig/android` (edited by hand from the
+    // console; see `match /appConfig` below). A client passes when there is
+    // no policy, or when the build it stamped on its own profile
+    // (`users/{uid}.appBuild`) is at least `minBuild`. Old builds never
+    // stamp it, so they are locked out of everything behind `signedIn()`.
+    // Rollback: delete the document or set `minBuild` to 0.
+    function supportedClient() {
+      let cfg = /databases/$(database)/documents/appConfig/android;
+      return !exists(cfg)
+        || get(/databases/$(database)/documents/users/$(request.auth.uid))
+             .data.get('appBuild', 0) >= get(cfg).data.minBuild;
+    }
+
+    // A session of a build that is still allowed to use the app.
+    function signedIn() {
+      return authenticated() && supportedClient();
     }
 
     function isOwner(uid) {
       return signedIn() && request.auth.uid == uid;
+    }
+
+    // Owner of `uid` whatever the build (see `authenticated`).
+    function isAuthOwner(uid) {
+      return authenticated() && request.auth.uid == uid;
     }
 
     function groupDoc(gid) {
@@ -50,6 +77,17 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
+    // appConfig/{platform} → { minBuild, latestBuild, latestVersion,
+    //                          updateUrl?, message? }
+    // Remote version policy. Readable by anyone (the app reads it before
+    // signing in); written by hand from the Firebase console only.
+    // ---------------------------------------------------------------
+    match /appConfig/{platform} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------------------------------------------------------------
     // nicknames/{nickname} → { uid, email }
     // Unique nickname index; also used to sign in with the nickname.
     // ---------------------------------------------------------------
@@ -60,7 +98,7 @@ service cloud.firestore {
       // Function (Blaze plan).
       allow get: if true;
       allow list: if false;
-      allow create: if signedIn()
+      allow create: if authenticated()
         && nickname.matches('^[a-z0-9_.]{3,20}$')
         && request.resource.data.keys().hasOnly(['uid', 'email'])
         && request.resource.data.uid == request.auth.uid
@@ -75,7 +113,8 @@ service cloud.firestore {
     match /users/{uid} {
       function profileKeys() {
         return ['displayName', 'nickname', 'email', 'photoUrl', 'color',
-                'profileCompleted', 'createdAt', 'updatedAt', 'deletedAt'];
+                'profileCompleted', 'createdAt', 'updatedAt', 'deletedAt',
+                'appBuild'];
       }
 
       function validProfile(d) {
@@ -89,13 +128,17 @@ service cloud.firestore {
                   && d.photoUrl.matches('^https://res[.]cloudinary[.]com/.+')))
           && d.color is string
           && d.color.matches('^#[0-9A-Fa-f]{6}$')
-          && d.profileCompleted is bool;
+          && d.profileCompleted is bool
+          // Build of the app that last signed in (see `supportedClient`).
+          && (d.get('appBuild', 1) is int && d.get('appBuild', 1) > 0);
       }
 
       // Friends see each other's nickname, name, photo and color.
-      allow read: if signedIn();
+      // Not behind the version gate: the app reads its own profile to
+      // stamp `appBuild` (and to show who is blocked).
+      allow read: if authenticated();
 
-      allow create: if isOwner(uid)
+      allow create: if isAuthOwner(uid)
         && validProfile(request.resource.data)
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.profileCompleted == false
@@ -105,11 +148,16 @@ service cloud.firestore {
         // Created in the same transaction that reserves the nickname.
         && getAfter(/databases/$(database)/documents/nicknames/$(request.resource.data.nickname)).data.uid == uid;
 
-      allow update: if isOwner(uid)
+      allow update: if isAuthOwner(uid)
         && validProfile(request.resource.data)
-        && request.resource.data.diff(resource.data).unchangedKeys()
-             .hasAll(['nickname', 'email', 'createdAt', 'deletedAt'])
-        && request.resource.data.updatedAt == request.time;
+        && ((request.resource.data.diff(resource.data).unchangedKeys()
+               .hasAll(['nickname', 'email', 'createdAt', 'deletedAt'])
+             && request.resource.data.updatedAt == request.time)
+            // Stamping the installed build: nothing else changes (and
+            // `updatedAt` is left alone).
+            || (request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['appBuild'])
+                && request.resource.data.appBuild is int));
 
       // Nothing is physically deleted (soft delete with `deletedAt`).
       allow delete: if false;
@@ -278,15 +326,15 @@ service cloud.firestore {
           return request.resource.data;
         }
 
-        allow read: if isOwner(uid);
-        allow create: if isOwner(uid)
+        allow read: if isAuthOwner(uid);
+        allow create: if isAuthOwner(uid)
           && t().keys().hasOnly(['token', 'createdAt', 'updatedAt', 'deletedAt'])
           && t().token == token
           && t().createdAt == request.time
           && t().updatedAt == request.time
           && t().deletedAt == null;
         // Seen again on this device (deletedAt back to null) or retired.
-        allow update: if isOwner(uid)
+        allow update: if isAuthOwner(uid)
           && t().diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'deletedAt'])
           && t().updatedAt == request.time
           && (t().deletedAt == null || t().deletedAt == request.time);

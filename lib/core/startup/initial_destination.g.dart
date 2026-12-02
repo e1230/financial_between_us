@@ -62,4 +62,4 @@ final class InitialDestinationProvider
 }
 
 String _$initialDestinationHash() =>
-    r'6793facacc924dcd0ab858e4597c8ae6cfcab307';
+    r'f1cf1789277cf7cef48f9df1aab7bf32cdee8749';

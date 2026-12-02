@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/platform/app_settings.dart';
+import '../../app_update/data/app_update_providers.dart';
+import '../../app_update/domain/update_policy.dart';
+import '../../app_update/presentation/update_available_dialog.dart';
 import '../../groups/data/groups_providers.dart';
 import '../../groups/data/invite_links.dart';
 import '../../notifications/presentation/notifications_providers.dart';
@@ -25,6 +29,9 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   StatefulNavigationShell get navigationShell => widget.navigationShell;
 
+  /// The update invitation is shown at most once per session.
+  bool _updateInvited = false;
+
   @override
   void initState() {
     super.initState();
@@ -33,7 +40,25 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (!mounted) return;
       ref.read(notificationPermissionPromptProvider).askOnce().ignore();
       _openPendingInvite();
+      _inviteToUpdate(ref.read(updateStatusProvider).value).ignore();
     });
+  }
+
+  /// Offers the newer build (dismissible) unless the user already said
+  /// "Ahora no" to this very build.
+  Future<void> _inviteToUpdate(UpdateStatus? status) async {
+    if (_updateInvited || status is! UpdateOptional) return;
+    _updateInvited = true;
+    final config = status.config;
+    final dismissed = ref.read(dismissedUpdateRepositoryProvider);
+    if (await dismissed.read() == config.latestBuild) return;
+    if (!mounted) return;
+    final update = await showUpdateAvailableDialog(context, config);
+    await dismissed.write(config.latestBuild);
+    final url = config.updateUrl;
+    if (update && url != null) {
+      await ref.read(appSettingsProvider).openUrl(url);
+    }
   }
 
   /// Starts joining the group of an invitation link the user opened (before
@@ -55,6 +80,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // An invitation opened while the app is running.
     ref.listen(pendingInviteProvider, (_, code) {
       if (code != null) _openPendingInvite();
+    });
+    ref.listen(updateStatusProvider, (_, status) {
+      _inviteToUpdate(status.value).ignore();
     });
     final hasGroup = ref.watch(activeGroupProvider).value != null;
     final current = ShellTab.values[navigationShell.currentIndex];

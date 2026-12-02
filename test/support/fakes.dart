@@ -34,6 +34,15 @@ class FakeSharedPreferencesAsync extends Fake
   }
 
   @override
+  Future<int?> getInt(String key) async => values[key] as int?;
+
+  @override
+  Future<void> setInt(String key, int value) async {
+    writes.add(key);
+    values[key] = value;
+  }
+
+  @override
   Future<String?> getString(String key) async => values[key] as String?;
 
   @override
@@ -284,12 +293,21 @@ class FakeUserProfileRepository implements UserProfileRepository {
   final StreamController<UserProfile?> _changes =
       StreamController<UserProfile?>.broadcast();
 
+  /// Build stamped by [stampClientBuild] for each uid.
+  final Map<String, int> stamps = {};
+
+  @override
+  Future<void> stampClientBuild(String uid, int build) async {
+    if (profiles.containsKey(uid)) stamps[uid] = build;
+  }
+
   @override
   Future<void> createWithNickname({
     required String uid,
     required String nickname,
     required String email,
     required String displayName,
+    required int appBuild,
   }) async {
     final pending = createError;
     if (pending != null) {
@@ -300,6 +318,7 @@ class FakeUserProfileRepository implements UserProfileRepository {
       throw const NicknameTakenException();
     }
     nicknames?.emails[nickname] = email;
+    stamps[uid] = appBuild;
     _put(
       UserProfile(
         uid: uid,

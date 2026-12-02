@@ -1,5 +1,6 @@
 package com.e1230.fbu.financial_between_us
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -36,19 +37,37 @@ class MainActivity : FlutterActivity() {
             result.success(null)
         }
 
-        // App settings screen, e.g. after the camera permission was denied
+        // App settings screen, e.g. after the camera permission was denied,
+        // and links in the browser, e.g. the download of an update
         // (see lib/core/platform/app_settings.dart).
         MethodChannel(messenger, SYSTEM_CHANNEL).setMethodCallHandler { call, result ->
-            if (call.method != "openAppSettings") {
-                result.notImplemented()
-                return@setMethodCallHandler
+            when (call.method) {
+                "openAppSettings" -> {
+                    val settings = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(settings)
+                    result.success(null)
+                }
+                "openUrl" -> {
+                    val url = call.argument<String>("url")
+                    val uri = url?.let { Uri.parse(it) }
+                    if (uri == null || (uri.scheme != "https" && uri.scheme != "http")) {
+                        result.error("invalid-argument", "Invalid url", null)
+                        return@setMethodCallHandler
+                    }
+                    val view = Intent(Intent.ACTION_VIEW, uri)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try {
+                        startActivity(view)
+                        result.success(null)
+                    } catch (e: ActivityNotFoundException) {
+                        result.error("no-activity", "No app can open the url", null)
+                    }
+                }
+                else -> result.notImplemented()
             }
-            val settings = Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", packageName, null),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(settings)
-            result.success(null)
         }
 
         // Group invitation links (see lib/features/groups/data/invite_links.dart).
