@@ -14,7 +14,7 @@ import '../../../contacts/domain/contact.dart';
 import '../../../contacts/presentation/contacts_strings.dart';
 import '../../../contacts/presentation/dialogs/contact_dialog.dart';
 import '../outings_strings.dart';
-import 'outing_draft.dart';
+import '../../domain/bill_draft.dart';
 
 /// "Agregar persona externa": the user's contacts that are not in the outing
 /// yet ([added] are their `contact:{id}`), and "Nueva persona" to create

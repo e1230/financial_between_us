@@ -33,7 +33,42 @@ final class NotificationContent {
     MovementPush() => _movement(message),
     MemberPush() => _member(message),
     OutingPush() => _outing(message),
+    EventClosedPush() => _eventClosed(message),
+    EventCreatedPush() => _eventCreated(message),
+    EventSectionAddedPush() => _eventSectionAdded(message),
   };
+
+  // DECISIÓN: creating an event or adding a section to it writes no debts
+  // (they only reach Saldos when it is closed), so these notifications have
+  // no "Confirmar" / "Rechazar": tapping them opens the event.
+  static NotificationContent _eventCreated(EventCreatedPush m) =>
+      NotificationContent(
+        id: notificationIdOf(m.key),
+        title: NotificationStrings.eventCreated(
+          _first(m.actorName),
+          m.eventName,
+        ),
+        body: NotificationStrings.eventCreatedBody(group: m.groupName),
+        channel: NotificationChannelKind.movements,
+        route: routeOf(m),
+      );
+
+  static NotificationContent _eventSectionAdded(EventSectionAddedPush m) =>
+      NotificationContent(
+        id: notificationIdOf(m.key),
+        title: NotificationStrings.eventSectionAdded(
+          _first(m.actorName),
+          m.sectionName,
+          m.eventName,
+        ),
+        body: NotificationStrings.eventSectionAddedBody(
+          share: m.share,
+          paid: m.paid,
+          group: m.groupName,
+        ),
+        channel: NotificationChannelKind.movements,
+        route: routeOf(m),
+      );
 
   // DECISIÓN: an outing creates several debts at once, so its notification
   // has no "Confirmar" / "Rechazar": tapping it opens the outing, where the
@@ -49,6 +84,25 @@ final class NotificationContent {
     channel: NotificationChannelKind.movements,
     route: routeOf(m),
   );
+
+  // DECISIÓN: an event closes with one payment per pair of people, which
+  // are normal debts in Saldos (rejected there), so its notification has no
+  // "Confirmar" / "Rechazar": tapping it opens the event.
+  static NotificationContent _eventClosed(EventClosedPush m) =>
+      NotificationContent(
+        id: notificationIdOf(m.key),
+        title: NotificationStrings.eventClosed(
+          _first(m.actorName),
+          m.eventName,
+        ),
+        body: NotificationStrings.eventClosedBody(
+          owe: m.owe,
+          owed: m.owed,
+          group: m.groupName,
+        ),
+        channel: NotificationChannelKind.movements,
+        route: routeOf(m),
+      );
 
   static String _first(String name) => PaymentAccountRules.firstName(name);
 
@@ -152,6 +206,12 @@ final class NotificationContent {
         MemberPush(:final groupId) => AppRoutes.groupDetailFor(groupId),
         OutingPush(:final groupId, :final outingId) =>
           AppRoutes.outingDetailFor(groupId, outingId),
+        EventClosedPush(:final groupId, :final eventId) ||
+        EventCreatedPush(:final groupId, :final eventId) ||
+        EventSectionAddedPush(
+          :final groupId,
+          :final eventId,
+        ) => AppRoutes.eventDetailFor(groupId, eventId),
       };
 }
 

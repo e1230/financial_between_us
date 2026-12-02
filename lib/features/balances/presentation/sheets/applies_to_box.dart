@@ -28,6 +28,7 @@ class AppliesToBox extends StatelessWidget {
 
   static String kindLabel(PendingKind kind) => switch (kind) {
     PendingKind.outing => BalancesStrings.outing,
+    PendingKind.event => BalancesStrings.event,
     PendingKind.direct => BalancesStrings.direct,
     PendingKind.credit => BalancesStrings.credit,
   };

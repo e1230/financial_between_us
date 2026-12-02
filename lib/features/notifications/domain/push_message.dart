@@ -102,6 +102,61 @@ sealed class PushMessage {
       );
     }
 
+    if (type == EventClosedPush.wire) {
+      final eventId = text('eventId');
+      if (eventId == null || eventId.isEmpty) return null;
+      return EventClosedPush(
+        groupId: groupId,
+        groupName: groupName,
+        actorUid: actorUid,
+        actorName: actorName,
+        recipientUid: recipientUid,
+        eventId: eventId,
+        eventName: text('eventName') ?? '',
+        owe: int.tryParse(text('owe') ?? '') ?? 0,
+        owed: int.tryParse(text('owed') ?? '') ?? 0,
+        version: int.tryParse(text('version') ?? '') ?? 1,
+      );
+    }
+
+    if (type == EventCreatedPush.wire) {
+      final eventId = text('eventId');
+      if (eventId == null || eventId.isEmpty) return null;
+      return EventCreatedPush(
+        groupId: groupId,
+        groupName: groupName,
+        actorUid: actorUid,
+        actorName: actorName,
+        recipientUid: recipientUid,
+        eventId: eventId,
+        eventName: text('eventName') ?? '',
+      );
+    }
+
+    if (type == EventSectionAddedPush.wire) {
+      final eventId = text('eventId');
+      final sectionId = text('sectionId');
+      if (eventId == null ||
+          eventId.isEmpty ||
+          sectionId == null ||
+          sectionId.isEmpty) {
+        return null;
+      }
+      return EventSectionAddedPush(
+        groupId: groupId,
+        groupName: groupName,
+        actorUid: actorUid,
+        actorName: actorName,
+        recipientUid: recipientUid,
+        eventId: eventId,
+        eventName: text('eventName') ?? '',
+        sectionId: sectionId,
+        sectionName: text('sectionName') ?? '',
+        share: int.tryParse(text('share') ?? '') ?? 0,
+        paid: int.tryParse(text('paid') ?? '') ?? 0,
+      );
+    }
+
     final memberKind = MemberPushKind.fromWire(type);
     final memberUid = text('memberUid');
     if (memberKind == null || memberUid == null || memberUid.isEmpty) {
@@ -299,6 +354,140 @@ final class OutingPush extends PushMessage {
     'recipientUid': recipientUid,
     'outingId': outingId,
     'outingName': outingName,
+    'share': '$share',
+    'paid': '$paid',
+  };
+}
+
+/// The author of an event closed it and the recipient is in its settlement.
+final class EventClosedPush extends PushMessage {
+  const EventClosedPush({
+    required super.groupId,
+    required super.groupName,
+    required super.actorUid,
+    required super.actorName,
+    required super.recipientUid,
+    required this.eventId,
+    required this.eventName,
+    required this.owe,
+    required this.owed,
+    required this.version,
+  });
+
+  /// Wire name of the type.
+  static const String wire = 'event.closed';
+
+  final String eventId;
+  final String eventName;
+
+  /// Whole pesos the recipient has to pay in the settlement.
+  final int owe;
+
+  /// Whole pesos the recipient is owed in the settlement.
+  final int owed;
+
+  /// How many times the event was closed (a reopened one is closed again).
+  final int version;
+
+  @override
+  String get key => 'event_${eventId}_v$version';
+
+  @override
+  Map<String, String> toData() => {
+    'type': wire,
+    'groupId': groupId,
+    'groupName': groupName,
+    'actorUid': actorUid,
+    'actorName': actorName,
+    'recipientUid': recipientUid,
+    'eventId': eventId,
+    'eventName': eventName,
+    'owe': '$owe',
+    'owed': '$owed',
+    'version': '$version',
+  };
+}
+
+/// Someone created an event the recipient takes part in.
+final class EventCreatedPush extends PushMessage {
+  const EventCreatedPush({
+    required super.groupId,
+    required super.groupName,
+    required super.actorUid,
+    required super.actorName,
+    required super.recipientUid,
+    required this.eventId,
+    required this.eventName,
+  });
+
+  /// Wire name of the type.
+  static const String wire = 'event.created';
+
+  final String eventId;
+  final String eventName;
+
+  @override
+  String get key => 'event_created_$eventId';
+
+  @override
+  Map<String, String> toData() => {
+    'type': wire,
+    'groupId': groupId,
+    'groupName': groupName,
+    'actorUid': actorUid,
+    'actorName': actorName,
+    'recipientUid': recipientUid,
+    'eventId': eventId,
+    'eventName': eventName,
+  };
+}
+
+/// Someone added a section to an event and the recipient is in it.
+final class EventSectionAddedPush extends PushMessage {
+  const EventSectionAddedPush({
+    required super.groupId,
+    required super.groupName,
+    required super.actorUid,
+    required super.actorName,
+    required super.recipientUid,
+    required this.eventId,
+    required this.eventName,
+    required this.sectionId,
+    required this.sectionName,
+    required this.share,
+    required this.paid,
+  });
+
+  /// Wire name of the type.
+  static const String wire = 'event.section_added';
+
+  final String eventId;
+  final String eventName;
+  final String sectionId;
+  final String sectionName;
+
+  /// Whole pesos of the recipient's share of the section (0 when they only
+  /// paid).
+  final int share;
+
+  /// Whole pesos the recipient put to pay the section (0 when they did not).
+  final int paid;
+
+  @override
+  String get key => 'event_section_$sectionId';
+
+  @override
+  Map<String, String> toData() => {
+    'type': wire,
+    'groupId': groupId,
+    'groupName': groupName,
+    'actorUid': actorUid,
+    'actorName': actorName,
+    'recipientUid': recipientUid,
+    'eventId': eventId,
+    'eventName': eventName,
+    'sectionId': sectionId,
+    'sectionName': sectionName,
     'share': '$share',
     'paid': '$paid',
   };

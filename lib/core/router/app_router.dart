@@ -18,8 +18,12 @@ import '../../features/balances/presentation/balances_screen.dart';
 import '../../features/balances/presentation/person/person_balance_screen.dart';
 import '../../features/contacts/domain/contact_party.dart';
 import '../../features/contacts/presentation/contacts_screen.dart';
+import '../../features/events/presentation/detail/event_detail_screen.dart';
+import '../../features/events/presentation/events_metrics.dart';
 import '../../features/events/presentation/events_screen.dart';
-import '../../features/events/presentation/new_event_screen.dart';
+import '../../features/events/presentation/form/event_form_screen.dart';
+import '../../features/events/presentation/form/section_form_screen.dart';
+import '../../features/events/presentation/photos/event_photos_viewer.dart';
 import '../../features/groups/presentation/group_detail_screen.dart';
 import '../../features/groups/presentation/groups_screen.dart';
 import '../../features/home/presentation/home_metrics.dart';
@@ -80,8 +84,15 @@ abstract final class AppRoutes {
   static const String contactBalance = '/contact/:contactId';
   static const String groupDetail = '/groups/:groupId';
 
-  /// Form of a new event (placeholder until the events module arrives).
+  /// Form of a new event.
   static const String newEvent = '/events/new';
+
+  /// Detail of an event; `?group=` is its group id.
+  static const String eventDetail = '/events/:eventId';
+  static const String editEvent = '/events/:eventId/edit';
+  static const String eventPhotos = '/events/:eventId/photos';
+  static const String newSection = '/events/:eventId/sections/new';
+  static const String editSection = '/events/:eventId/sections/:sectionId/edit';
 
   /// The outings of the active group.
   static const String outings = '/outings';
@@ -147,6 +158,44 @@ abstract final class AppRoutes {
   }) => Uri(
     path: '$outings/$outingId/photos',
     queryParameters: {groupQuery: groupId, indexQuery: '$index'},
+  ).toString();
+
+  /// Detail of the event [eventId] of [groupId].
+  static String eventDetailFor(String groupId, String eventId) => Uri(
+    path: '$events/$eventId',
+    queryParameters: {groupQuery: groupId},
+  ).toString();
+
+  /// Form to edit the event [eventId] of [groupId].
+  static String editEventFor(String groupId, String eventId) => Uri(
+    path: '$events/$eventId/edit',
+    queryParameters: {groupQuery: groupId},
+  ).toString();
+
+  /// The photos of the event [eventId] of [groupId], from [index].
+  static String eventPhotosFor(
+    String groupId,
+    String eventId, {
+    int index = 0,
+  }) => Uri(
+    path: '$events/$eventId/photos',
+    queryParameters: {groupQuery: groupId, indexQuery: '$index'},
+  ).toString();
+
+  /// Form of a new section of the event [eventId] of [groupId].
+  static String newSectionFor(String groupId, String eventId) => Uri(
+    path: '$events/$eventId/sections/new',
+    queryParameters: {groupQuery: groupId},
+  ).toString();
+
+  /// Form to edit the section [sectionId] of the event [eventId].
+  static String editSectionFor(
+    String groupId,
+    String eventId,
+    String sectionId,
+  ) => Uri(
+    path: '$events/$eventId/sections/$sectionId/edit',
+    queryParameters: {groupQuery: groupId},
   ).toString();
 
   /// Detail of the group [groupId].
@@ -308,8 +357,102 @@ StatefulShellRoute homeShellRoute() {
                 pageBuilder: (context, state) => MaterialPage<void>(
                   key: state.pageKey,
                   fullscreenDialog: true,
-                  child: const NewEventScreen(),
+                  child: EventFormScreen(
+                    groupId: state.uri.queryParameters[AppRoutes.groupQuery],
+                  ),
                 ),
+              ),
+              // After `new`, so "new" is not taken for an id.
+              GoRoute(
+                path: _child(AppRoutes.eventDetail, of: AppRoutes.events),
+                parentNavigatorKey: rootNavigatorKey,
+                pageBuilder: (context, state) => _eventPage(context, state),
+                routes: [
+                  GoRoute(
+                    path: _child(
+                      AppRoutes.eventPhotos,
+                      of: AppRoutes.eventDetail,
+                    ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
+                      final duration = MediaQuery.disableAnimationsOf(context)
+                          ? EventsMetrics.reducedFade
+                          : EventsMetrics.heroFlight;
+                      return CustomTransitionPage<void>(
+                        key: state.pageKey,
+                        transitionDuration: duration,
+                        reverseTransitionDuration: duration,
+                        child: EventPhotosViewer(
+                          groupId:
+                              state.uri.queryParameters[AppRoutes.groupQuery] ??
+                              '',
+                          eventId: state.pathParameters['eventId']!,
+                          initialIndex:
+                              int.tryParse(
+                                state.uri.queryParameters[AppRoutes
+                                        .indexQuery] ??
+                                    '',
+                              ) ??
+                              0,
+                        ),
+                        transitionsBuilder: (context, animation, _, child) =>
+                            FadeTransition(opacity: animation, child: child),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: _child(
+                      AppRoutes.editEvent,
+                      of: AppRoutes.eventDetail,
+                    ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => MaterialPage<void>(
+                      key: state.pageKey,
+                      fullscreenDialog: true,
+                      child: EventFormScreen(
+                        groupId:
+                            state.uri.queryParameters[AppRoutes.groupQuery],
+                        eventId: state.pathParameters['eventId'],
+                      ),
+                    ),
+                  ),
+                  // Before `:sectionId`, so "new" is not taken for an id.
+                  GoRoute(
+                    path: _child(
+                      AppRoutes.newSection,
+                      of: AppRoutes.eventDetail,
+                    ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => MaterialPage<void>(
+                      key: state.pageKey,
+                      fullscreenDialog: true,
+                      child: SectionFormScreen(
+                        groupId:
+                            state.uri.queryParameters[AppRoutes.groupQuery] ??
+                            '',
+                        eventId: state.pathParameters['eventId']!,
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: _child(
+                      AppRoutes.editSection,
+                      of: AppRoutes.eventDetail,
+                    ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => MaterialPage<void>(
+                      key: state.pageKey,
+                      fullscreenDialog: true,
+                      child: SectionFormScreen(
+                        groupId:
+                            state.uri.queryParameters[AppRoutes.groupQuery] ??
+                            '',
+                        eventId: state.pathParameters['eventId']!,
+                        sectionId: state.pathParameters['sectionId'],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -531,6 +674,35 @@ CustomTransitionPage<void> _outingPage(
     child: OutingDetailScreen(
       groupId: state.uri.queryParameters[AppRoutes.groupQuery] ?? '',
       outingId: state.pathParameters['outingId']!,
+    ),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: Curves.fastOutSlowIn,
+          ),
+          child: child,
+        ),
+  );
+}
+
+/// The detail of an event: a fade of 350 ms while the cover flies as a Hero
+/// from its card. With `MediaQuery.disableAnimations`, 150 ms. A missing
+/// `?group=` means the active group.
+CustomTransitionPage<void> _eventPage(
+  BuildContext context,
+  GoRouterState state,
+) {
+  final duration = MediaQuery.disableAnimationsOf(context)
+      ? EventsMetrics.reducedFade
+      : EventsMetrics.heroFlight;
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
+    child: EventDetailScreen(
+      groupId: state.uri.queryParameters[AppRoutes.groupQuery] ?? '',
+      eventId: state.pathParameters['eventId']!,
     ),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(

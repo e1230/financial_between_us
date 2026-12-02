@@ -7,7 +7,7 @@ import '../../domain/outing_splitter.dart';
 import '../outings_metrics.dart';
 import '../outings_strings.dart';
 import '../outings_text_styles.dart';
-import 'outing_draft.dart';
+import '../../domain/bill_draft.dart';
 import 'participant_row.dart';
 
 /// "PARTICIPANTES · N DE M" with "Marcar todos" (while someone is missing)
@@ -27,14 +27,14 @@ class ParticipantsSection extends StatelessWidget {
     required this.onAddGuest,
   });
 
-  final OutingDraft draft;
+  final BillDraft draft;
   final OutingSplit split;
 
   /// Active members of the group, the user first.
   final List<String> members;
   final String me;
   final bool enabled;
-  final ValueChanged<OutingDraft> onChanged;
+  final ValueChanged<BillDraft> onChanged;
   final ValueChanged<String> onEditShare;
 
   /// Opens the picker of guests; `null` hides the row.

@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   auditCheckFor,
   EventError,
+  eventClosedDeliveries,
+  eventCreatedDeliveries,
+  eventSectionAddedDeliveries,
   outingDeliveries,
   memberDelivery,
   movementDelivery,
@@ -384,5 +387,312 @@ describe('outing.created', () => {
         }),
       ),
     ).toBe(409);
+  });
+});
+
+describe('event.closed', () => {
+  const event = (data: Record<string, unknown> = {}) =>
+    doc('ev1', {
+      name: 'Viaje a Villa de Leyva',
+      createdBy: 'ana',
+      closedBy: 'ana',
+      status: 'closed',
+      deleted: false,
+      settlementVersion: 1,
+      participantUids: ['ana', 'beto', 'caro', 'zoe'],
+      settlement: [
+        { from: 'beto', to: 'ana', amount: 220000, movementId: 'm1' },
+        { from: 'caro', to: 'ana', amount: 155000, movementId: 'm2' },
+      ],
+      ...data,
+    });
+
+  it('parses the request', () => {
+    expect(parseRequest({ type: 'event.closed', groupId: 'g1', eventId: 'ev1' })).toEqual({
+      type: 'event.closed',
+      groupId: 'g1',
+      eventId: 'ev1',
+    });
+    expect(errorStatus(() => parseRequest({ type: 'event.closed', groupId: 'g1' }))).toBe(400);
+    expect(
+      errorStatus(() => parseRequest({ type: 'event.closed', groupId: 'g1', eventId: 'a/b' })),
+    ).toBe(400);
+  });
+
+  it('tells each person what they owe or are owed, once per version', () => {
+    const deliveries = eventClosedDeliveries({ caller: 'ana', group, actor: ana, event: event() });
+    // Zoe left the group; Ana closed it.
+    expect(deliveries.map((d) => d.recipients)).toEqual([['beto'], ['caro']]);
+    expect(deliveries[0]).toEqual({
+      key: 'ev_g1_ev1_1_beto',
+      recipients: ['beto'],
+      data: {
+        type: 'event.closed',
+        groupId: 'g1',
+        groupName: 'Viernes',
+        actorUid: 'ana',
+        actorName: 'Ana Ruiz',
+        eventId: 'ev1',
+        eventName: 'Viaje a Villa de Leyva',
+        version: '1',
+        owe: '220000',
+        owed: '0',
+      },
+    });
+    expect(deliveries[1]?.data).toMatchObject({ owe: '155000', owed: '0' });
+  });
+
+  it('tells a person who is owed what they are owed, and closing again is a new key', () => {
+    const settlement = [
+      { from: 'beto', to: 'caro', amount: 40000, movementId: 'm1' },
+      { from: 'caro', to: 'ana', amount: 10000, movementId: 'm2' },
+    ];
+    const deliveries = eventClosedDeliveries({
+      caller: 'ana',
+      group,
+      actor: ana,
+      event: event({ settlement, settlementVersion: 2 }),
+    });
+    const caro = deliveries.find((d) => d.recipients[0] === 'caro');
+    expect(caro?.key).toBe('ev_g1_ev1_2_caro');
+    expect(caro?.data).toMatchObject({ owe: '10000', owed: '40000', version: '2' });
+  });
+
+  it('a person with nothing in the settlement gets zeroes', () => {
+    const deliveries = eventClosedDeliveries({
+      caller: 'ana',
+      group,
+      actor: ana,
+      event: event({ settlement: [] }),
+    });
+    expect(deliveries[0]?.data).toMatchObject({ owe: '0', owed: '0' });
+  });
+
+  it('only its author closes it, and it must be closed and not deleted', () => {
+    expect(
+      errorStatus(() =>
+        eventClosedDeliveries({ caller: 'beto', group, actor: beto, event: event() }),
+      ),
+    ).toBe(403);
+    expect(
+      errorStatus(() =>
+        eventClosedDeliveries({
+          caller: 'ana',
+          group,
+          actor: ana,
+          event: event({ closedBy: 'beto' }),
+        }),
+      ),
+    ).toBe(403);
+    expect(
+      errorStatus(() =>
+        eventClosedDeliveries({
+          caller: 'ana',
+          group,
+          actor: ana,
+          event: event({ status: 'open' }),
+        }),
+      ),
+    ).toBe(409);
+    expect(
+      errorStatus(() =>
+        eventClosedDeliveries({
+          caller: 'ana',
+          group,
+          actor: ana,
+          event: event({ deleted: true }),
+        }),
+      ),
+    ).toBe(409);
+    expect(
+      errorStatus(() =>
+        eventClosedDeliveries({
+          caller: 'ana',
+          group,
+          actor: ana,
+          event: event({ settlementVersion: 0 }),
+        }),
+      ),
+    ).toBe(409);
+  });
+});
+
+describe('event.created', () => {
+  const event = (data: Record<string, unknown> = {}) =>
+    doc('ev1', {
+      name: 'Viaje a Villa de Leyva',
+      createdBy: 'ana',
+      status: 'open',
+      deleted: false,
+      // Zoe left the group.
+      participantUids: ['ana', 'beto', 'caro', 'zoe'],
+      ...data,
+    });
+
+  it('parses the request', () => {
+    expect(parseRequest({ type: 'event.created', groupId: 'g1', eventId: 'ev1' })).toEqual({
+      type: 'event.created',
+      groupId: 'g1',
+      eventId: 'ev1',
+    });
+    expect(errorStatus(() => parseRequest({ type: 'event.created', groupId: 'g1' }))).toBe(400);
+    expect(
+      errorStatus(() => parseRequest({ type: 'event.created', groupId: 'g1', eventId: 'a/b' })),
+    ).toBe(400);
+  });
+
+  it('tells each participant but the author and who left the group', () => {
+    const deliveries = eventCreatedDeliveries({
+      caller: 'ana',
+      group,
+      actor: ana,
+      event: event(),
+    });
+    expect(deliveries.map((d) => d.recipients)).toEqual([['beto'], ['caro']]);
+    expect(deliveries[0]).toEqual({
+      key: 'evc_g1_ev1_beto',
+      recipients: ['beto'],
+      data: {
+        type: 'event.created',
+        groupId: 'g1',
+        groupName: 'Viernes',
+        actorUid: 'ana',
+        actorName: 'Ana Ruiz',
+        eventId: 'ev1',
+        eventName: 'Viaje a Villa de Leyva',
+      },
+    });
+  });
+
+  it('only its author announces it, and not once deleted', () => {
+    expect(
+      errorStatus(() =>
+        eventCreatedDeliveries({ caller: 'beto', group, actor: beto, event: event() }),
+      ),
+    ).toBe(403);
+    expect(
+      errorStatus(() =>
+        eventCreatedDeliveries({
+          caller: 'ana',
+          group,
+          actor: ana,
+          event: event({ deleted: true }),
+        }),
+      ),
+    ).toBe(409);
+  });
+});
+
+describe('event.section_added', () => {
+  const event = (data: Record<string, unknown> = {}) =>
+    doc('ev1', {
+      name: 'Viaje a Villa de Leyva',
+      createdBy: 'ana',
+      status: 'open',
+      deleted: false,
+      participantUids: ['ana', 'beto', 'caro'],
+      ...data,
+    });
+  const section = (data: Record<string, unknown> = {}) =>
+    doc('s1', {
+      name: 'Hospedaje',
+      createdBy: 'beto',
+      deleted: false,
+      payers: [{ uid: 'beto', amount: 300000 }],
+      participants: [
+        { uid: 'ana', share: 100000, fixed: false },
+        { uid: 'beto', share: 100000, fixed: false },
+        { uid: 'zoe', share: 50000, fixed: false },
+        { uid: 'contact:c1', share: 25000, fixed: false, name: 'Tía Rosa' },
+        { uid: 'guest9', share: 25000, fixed: false, name: 'Invitado' },
+      ],
+      ...data,
+    });
+  const run = (ctx: { caller?: string; event?: Doc; section?: Doc } = {}) =>
+    eventSectionAddedDeliveries({
+      caller: ctx.caller ?? 'beto',
+      group,
+      actor: beto,
+      event: ctx.event ?? event(),
+      section: ctx.section ?? section(),
+    });
+
+  it('parses the request', () => {
+    expect(
+      parseRequest({ type: 'event.section_added', groupId: 'g1', eventId: 'ev1', sectionId: 's1' }),
+    ).toEqual({ type: 'event.section_added', groupId: 'g1', eventId: 'ev1', sectionId: 's1' });
+    expect(
+      errorStatus(() =>
+        parseRequest({ type: 'event.section_added', groupId: 'g1', eventId: 'ev1' }),
+      ),
+    ).toBe(400);
+    expect(
+      errorStatus(() =>
+        parseRequest({
+          type: 'event.section_added',
+          groupId: 'g1',
+          eventId: 'ev1',
+          sectionId: 'a/b',
+        }),
+      ),
+    ).toBe(400);
+    expect(
+      errorStatus(() =>
+        parseRequest({ type: 'event.section_added', groupId: 'g1', sectionId: 's1' }),
+      ),
+    ).toBe(400);
+  });
+
+  it('tells the people in the section with their share, not the author, ex-members or guests', () => {
+    const deliveries = run();
+    // Zoe left the group; the guests have no account; Beto added it.
+    expect(deliveries.map((d) => d.recipients)).toEqual([['ana']]);
+    expect(deliveries[0]).toEqual({
+      key: 'evs_g1_ev1_s1_ana',
+      recipients: ['ana'],
+      data: {
+        type: 'event.section_added',
+        groupId: 'g1',
+        groupName: 'Viernes',
+        actorUid: 'beto',
+        actorName: 'beto',
+        eventId: 'ev1',
+        eventName: 'Viaje a Villa de Leyva',
+        sectionId: 's1',
+        sectionName: 'Hospedaje',
+        share: '100000',
+        paid: '0',
+      },
+    });
+  });
+
+  it('a payer who does not take part gets share 0 and what they paid', () => {
+    const deliveries = run({
+      caller: 'ana',
+      section: section({
+        createdBy: 'ana',
+        payers: [
+          { uid: 'caro', amount: 200000 },
+          { uid: 'caro', amount: 100000 },
+        ],
+        participants: [
+          { uid: 'ana', share: 150000, fixed: false },
+          { uid: 'beto', share: 150000, fixed: false },
+        ],
+      }),
+    });
+    expect(deliveries.map((d) => d.recipients)).toEqual([['caro'], ['beto']]);
+    expect(deliveries[0]?.data).toMatchObject({ share: '0', paid: '300000' });
+    expect(deliveries[1]?.data).toMatchObject({ share: '150000', paid: '0' });
+  });
+
+  it('only its author announces it', () => {
+    expect(errorStatus(() => run({ caller: 'ana' }))).toBe(403);
+  });
+
+  it('is not announced when the section or the event is deleted, or the event is closed', () => {
+    expect(errorStatus(() => run({ section: section({ deleted: true }) }))).toBe(409);
+    expect(errorStatus(() => run({ event: event({ deleted: true }) }))).toBe(409);
+    expect(errorStatus(() => run({ event: event({ status: 'closed' }) }))).toBe(409);
   });
 });

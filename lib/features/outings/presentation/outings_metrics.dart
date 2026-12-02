@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/bill_draft.dart';
+
 /// Sizes, opacities and durations of the outings module (designed at
 /// 360×800). Colors come from `AppTokens` and `UserPalette`; radii 12, 16
 /// and 24 are `radiusCard`, `radiusPanel` and `radiusDialog`.
@@ -84,9 +86,9 @@ abstract final class OutingsMetrics {
   static const double fieldHeight = 56;
   static const int totalFlex = 14;
   static const int dateFlex = 10;
-  static const int nameMax = 40;
-  static const int nameMin = 2;
-  static const int descriptionMax = 140;
+  static const int nameMax = BillDraft.nameMax;
+  static const int nameMin = BillDraft.nameMin;
+  static const int descriptionMax = BillDraft.descriptionMax;
   static const int noteMax = 40;
   static const double payerRowHeight = 64;
   static const double payerAvatar = 40;
@@ -97,7 +99,7 @@ abstract final class OutingsMetrics {
   static const double participantNameSize = 15;
   static const double participantNameLineHeight = 20;
   static const double checkboxBorder = 2;
-  static const int unitsMax = 9;
+  static const int unitsMax = BillDraft.unitsMax;
   static const double unitsIcon = 18;
   static const double unitsValueWidth = 28;
   // The stepper goes under the name (there is no room beside the share at

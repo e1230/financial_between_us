@@ -12,6 +12,9 @@ import {
   auditCheckFor,
   type Delivery,
   EventError,
+  eventClosedDeliveries,
+  eventCreatedDeliveries,
+  eventSectionAddedDeliveries,
   outingDeliveries,
   memberDelivery,
   movementDelivery,
@@ -92,6 +95,24 @@ async function resolve(
     const outing = await db.get(`${groupPath}/outings/${notify.outingId}`);
     if (outing === null) throw new EventError(404, 'outing not found');
     return outingDeliveries({ caller, group, actor, outing });
+  }
+
+  if ('sectionId' in notify) {
+    const [event, section] = await Promise.all([
+      db.get(`${groupPath}/events/${notify.eventId}`),
+      db.get(`${groupPath}/events/${notify.eventId}/sections/${notify.sectionId}`),
+    ]);
+    if (event === null) throw new EventError(404, 'event not found');
+    if (section === null) throw new EventError(404, 'section not found');
+    return eventSectionAddedDeliveries({ caller, group, actor, event, section });
+  }
+
+  if ('eventId' in notify) {
+    const event = await db.get(`${groupPath}/events/${notify.eventId}`);
+    if (event === null) throw new EventError(404, 'event not found');
+    return notify.type === 'event.created'
+      ? eventCreatedDeliveries({ caller, group, actor, event })
+      : eventClosedDeliveries({ caller, group, actor, event });
   }
 
   if ('movementIds' in notify) {

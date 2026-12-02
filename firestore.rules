@@ -418,6 +418,10 @@ service cloud.firestore {
         return /databases/$(database)/documents/groups/$(groupId);
       }
 
+      function eventPath(eventId) {
+        return /databases/$(database)/documents/groups/$(groupId)/events/$(eventId);
+      }
+
       function memberPath(uid) {
         return /databases/$(database)/documents/groups/$(groupId)/members/$(uid);
       }
@@ -803,9 +807,182 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // groups/{groupId}/events/{eventId}
+      //   → { name, description, dateFrom, dateTo?, participantUids, photos
+      //       [{url, width, height, bytes}], status (open|closed), closedAt?,
+      //       closedBy?, settlementVersion, settlement? [{from, to, amount,
+      //       movementId}], createdBy, createdAt, updatedAt, deleted,
+      //       deletedAt? }
+      // A plan with several sections (a trip, a birthday). Only its author
+      // edits it (while it is open), closes it (open → closed, which writes the
+      // debts of its settlement in `movements` in the same batch), reopens it
+      // (closed → open) and deletes it (soft delete). The rules cannot check
+      // that the settlement adds up (accepted risk among friends).
+      // Old outings that were never migrated may still live here without
+      // `dateFrom`: the app ignores them and nobody can update them.
+      match /events/{eventId} {
+        function ev() {
+          return request.resource.data;
+        }
+
+        function evChanged() {
+          return ev().diff(resource.data).affectedKeys();
+        }
+
+        function validEvent() {
+          return ev().keys().hasOnly(['name', 'description', 'dateFrom',
+               'dateTo', 'participantUids', 'photos', 'status', 'closedAt',
+               'closedBy', 'settlementVersion', 'settlement', 'createdBy',
+               'createdAt', 'updatedAt', 'deleted', 'deletedAt'])
+            && ev().name is string
+            && ev().name.trim().size() >= 2
+            && ev().name.size() <= 40
+            && ev().description is string
+            && ev().description.size() <= 140
+            && ev().dateFrom is timestamp
+            && (ev().get('dateTo', null) == null || ev().dateTo is timestamp)
+            && ev().participantUids is list
+            && ev().participantUids.size() >= 2
+            && ev().participantUids.size() <= 10
+            && ev().createdBy in ev().participantUids
+            && ev().photos is list
+            && ev().photos.size() <= 4
+            && ev().status in ['open', 'closed']
+            && ev().settlementVersion is int
+            && ev().settlementVersion >= 0
+            && ev().get('settlement', []) is list
+            && ev().get('settlement', []).size() <= 50
+            && ev().deleted is bool
+            && ev().updatedAt == request.time;
+        }
+
+        allow read: if isActiveMember();
+        allow create: if isActiveMember()
+          && validEvent()
+          && ev().createdBy == request.auth.uid
+          && ev().createdAt == request.time
+          && ev().status == 'open'
+          && ev().settlementVersion == 0
+          && ev().deleted == false
+          && !('deletedAt' in ev())
+          && !('closedAt' in ev())
+          && !('closedBy' in ev())
+          && !('settlement' in ev())
+          && ev().participantUids.hasOnly(get(groupDoc(groupId)).data.members);
+        allow update: if isActiveMember()
+          && resource.data.createdBy == request.auth.uid
+          && resource.data.deleted == false
+          && validEvent()
+          && ev().createdBy == resource.data.createdBy
+          && ev().createdAt == resource.data.createdAt
+          && (ev().deleted == true
+            // Soft delete.
+            ? evChanged().hasOnly(['deleted', 'deletedAt', 'updatedAt'])
+              && ev().deletedAt == request.time
+            : !('deletedAt' in ev())
+              && (
+                // Edit while it is open (people who left may stay in it).
+                (resource.data.status == 'open'
+                  && ev().status == 'open'
+                  && evChanged().hasOnly(['name', 'description', 'dateFrom',
+                       'dateTo', 'participantUids', 'photos', 'updatedAt'])
+                  && ev().participantUids.hasOnly(
+                       get(groupDoc(groupId)).data.members
+                         .concat(resource.data.participantUids)))
+                // Close: its settlement is written in the same batch.
+                || (resource.data.status == 'open'
+                  && ev().status == 'closed'
+                  && evChanged().hasOnly(['status', 'closedAt', 'closedBy',
+                       'settlementVersion', 'settlement', 'updatedAt'])
+                  && ev().closedAt == request.time
+                  && ev().closedBy == request.auth.uid
+                  && ev().settlementVersion
+                       == resource.data.settlementVersion + 1)
+                // Reopen: its payments stay in `movements`.
+                || (resource.data.status == 'closed'
+                  && ev().status == 'open'
+                  && evChanged().hasOnly(['status', 'updatedAt']))
+              ));
+        allow delete: if false;
+
+        // groups/{groupId}/events/{eventId}/sections/{sectionId}
+        //   → { name, total, date, order, payers [{uid, amount}], participants
+        //       [{uid, share, fixed, units?, note?, name?, color?}], photos
+        //       [{url, width, height, bytes, label?, marks}], createdBy,
+        //       createdAt, updatedAt, deleted, deletedAt? }
+        // A bill of the event, filled like an outing. Anyone in the event adds
+        // one while it is open; who added it or the author of the event edits
+        // it, reorders it or deletes it (soft delete) while it is open. The
+        // rules cannot check that payers and shares add up to the total.
+        match /sections/{sectionId} {
+          function sec() {
+            return request.resource.data;
+          }
+
+          function secChanged() {
+            return sec().diff(resource.data).affectedKeys();
+          }
+
+          function validSection() {
+            return sec().keys().hasOnly(['name', 'total', 'date', 'order',
+                 'payers', 'participants', 'photos', 'createdBy', 'createdAt',
+                 'updatedAt', 'deleted', 'deletedAt'])
+              && sec().name is string
+              && sec().name.trim().size() >= 2
+              && sec().name.size() <= 40
+              && sec().total is int
+              && sec().total > 0
+              && sec().total <= 100000000
+              && sec().date is timestamp
+              && sec().order is int
+              && sec().order >= 0
+              && sec().payers is list
+              && sec().payers.size() >= 1
+              && sec().payers.size() <= 10
+              && sec().participants is list
+              && sec().participants.size() >= 1
+              // Up to 10 members plus the author's guests.
+              && sec().participants.size() <= 20
+              && sec().photos is list
+              && sec().photos.size() <= 4
+              && sec().deleted is bool
+              && sec().updatedAt == request.time;
+          }
+
+          allow read: if isActiveMember();
+          // `getAfter`: "Nuevo evento" writes the event and its sections in
+          // the same batch.
+          allow create: if isActiveMember()
+            && validSection()
+            && sec().createdBy == request.auth.uid
+            && sec().createdAt == request.time
+            && sec().deleted == false
+            && !('deletedAt' in sec())
+            && existsAfter(eventPath(eventId))
+            && request.auth.uid in getAfter(eventPath(eventId)).data.participantUids
+            && getAfter(eventPath(eventId)).data.status == 'open'
+            && getAfter(eventPath(eventId)).data.deleted == false;
+          allow update: if isActiveMember()
+            && resource.data.deleted == false
+            && (resource.data.createdBy == request.auth.uid
+              || get(eventPath(eventId)).data.createdBy == request.auth.uid)
+            && get(eventPath(eventId)).data.status == 'open'
+            && get(eventPath(eventId)).data.deleted == false
+            && validSection()
+            && sec().createdBy == resource.data.createdBy
+            && sec().createdAt == resource.data.createdAt
+            && (sec().deleted == false
+              ? !('deletedAt' in sec())
+              : secChanged().hasOnly(['deleted', 'deletedAt', 'updatedAt'])
+                && sec().deletedAt == request.time);
+          allow delete: if false;
+        }
+      }
+
       // groups/{groupId}/movements/{movementId}
       //   → { type (debt|payment), debtorUid, creditorUid, participants,
-      //       pairKey (both uids sorted, joined with _), amount, kind?, outingId?, outingName?, concept, appliedTo?,
+      //       pairKey (both uids sorted, joined with _), amount, kind? (outing|event|direct),
+      //       outingId?, outingName?, eventId?, eventName?, concept, appliedTo?,
       //       account?, note?, attachment?, date, createdBy, createdAt,
       //       status (active|rejected|deleted), rejectedAt?, rejectedBy?,
       //       rejectReason?, rejectNote?, deletedAt?, seenBy }
@@ -841,10 +1018,23 @@ service cloud.firestore {
             && getAfter(outingPath(d().outingId)).data.deleted == false;
         }
 
+        // A debt of the settlement of an event written by the event's author
+        // for two other people (its debtor and its creditor), in the batch
+        // that closes the event.
+        function writtenByEventAuthor() {
+          return d().type == 'debt'
+            && d().get('kind', null) == 'event'
+            && d().get('eventId', null) is string
+            && existsAfter(eventPath(d().eventId))
+            && getAfter(eventPath(d().eventId)).data.createdBy == request.auth.uid
+            && getAfter(eventPath(d().eventId)).data.status == 'closed'
+            && getAfter(eventPath(d().eventId)).data.deleted == false;
+        }
+
         function validNewMovement() {
           return d().keys().hasOnly(['type', 'debtorUid', 'creditorUid',
                'participants', 'pairKey', 'amount', 'kind', 'outingId', 'outingName',
-               'concept', 'appliedTo', 'account', 'note', 'attachment',
+               'eventId', 'eventName', 'concept', 'appliedTo', 'account', 'note', 'attachment',
                'date', 'createdBy', 'createdAt', 'status', 'seenBy'])
             && d().type in ['debt', 'payment']
             && d().debtorUid is string
@@ -854,7 +1044,8 @@ service cloud.firestore {
             && d().pairKey == (d().debtorUid < d().creditorUid
               ? d().debtorUid + '_' + d().creditorUid
               : d().creditorUid + '_' + d().debtorUid)
-            && (request.auth.uid in d().participants || writtenByOutingAuthor())
+            && (request.auth.uid in d().participants || writtenByOutingAuthor()
+              || writtenByEventAuthor())
             && d().createdBy == request.auth.uid
             && d().amount is int
             && d().amount > 0
@@ -863,13 +1054,18 @@ service cloud.firestore {
             && d().concept.size() <= 60
             && optionalString('outingId', 128)
             && optionalString('outingName', 120)
+            && optionalString('eventId', 128)
+            && optionalString('eventName', 120)
             && optionalString('note', 120)
             && d().date is timestamp
             && d().createdAt == request.time
             && d().status == 'active'
             && d().seenBy == [request.auth.uid]
             && (d().type == 'debt'
-              ? d().kind in ['outing', 'direct']
+              ? d().kind in ['outing', 'direct', 'event']
+                && (d().kind == 'event'
+                  ? d().get('eventId', null) is string
+                  : d().get('eventId', null) == null)
                 && d().concept.size() > 0
                 && !('appliedTo' in d())
               : d().appliedTo is list
@@ -887,8 +1083,8 @@ service cloud.firestore {
             == resource.data.seenBy.toSet().union([request.auth.uid].toSet());
         }
 
-        // A debt written by someone who is not a party (an outing's author)
-        // is rejected only by its debtor.
+        // A debt written by someone who is not a party (an outing's or an
+        // event's author) is rejected only by its debtor.
         function validReject() {
           return resource.data.status == 'active'
             && request.auth.uid in resource.data.participants

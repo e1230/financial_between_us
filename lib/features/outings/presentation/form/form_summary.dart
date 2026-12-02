@@ -8,7 +8,7 @@ import '../outing_labels.dart';
 import '../outings_metrics.dart';
 import '../outings_strings.dart';
 import '../outings_text_styles.dart';
-import 'outing_draft.dart';
+import '../../domain/bill_draft.dart';
 
 /// Message of the first [SplitIssue] the user can fix in the form.
 String? splitIssueMessage(List<SplitIssue> issues) {
@@ -39,11 +39,18 @@ class FormSummary extends ConsumerWidget {
     required this.draft,
     required this.split,
     required this.me,
+    this.customLine,
   });
 
-  final OutingDraft draft;
+  final BillDraft draft;
   final OutingSplit split;
   final String me;
+
+  /// The line to show instead of the default one when the bill is valid
+  /// (a section says "6 partes de $ 55.000 · te toca $ 55.000"); `null`
+  /// keeps the default.
+  final List<InlineSpan>? Function(BillDraft draft, OutingSplit split)?
+  customLine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,6 +67,8 @@ class FormSummary extends ConsumerWidget {
     } else if (issue != null) {
       problem = true;
       spans = [TextSpan(text: issue)];
+    } else if (customLine?.call(draft, split) case final custom?) {
+      spans = custom;
     } else {
       final debts = OutingSplitter.debtsOf(
         total: total,

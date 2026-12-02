@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../../core/utils/accent_color.dart';
 import '../../balances/domain/ledger_movement.dart';
 import '../../groups/data/group_mapper.dart' show AuditLogFields;
 import '../domain/outing_splitter.dart';
 import '../domain/group_outing.dart';
+import 'bill_wire.dart';
 
 /// Field names of `groups/{groupId}/outings/{outingId}`.
 abstract final class OutingFields {
@@ -90,49 +90,9 @@ abstract final class OutingMapper {
       createdBy: createdBy,
       createdAt: _date(data[OutingFields.createdAt]),
       updatedAt: _date(data[OutingFields.updatedAt]),
-      payers: [
-        for (final item in _maps(data[OutingFields.payers]))
-          if (item[OutingFields.uid] is String &&
-              item[OutingFields.amount] is int)
-            OutingPayer(
-              uid: item[OutingFields.uid] as String,
-              amount: item[OutingFields.amount] as int,
-            ),
-      ],
-      participants: [
-        for (final item in _maps(data[OutingFields.participants]))
-          if (item[OutingFields.uid] is String &&
-              item[OutingFields.share] is int)
-            OutingParticipant(
-              uid: item[OutingFields.uid] as String,
-              share: item[OutingFields.share] as int,
-              fixed: item[OutingFields.fixed] == true,
-              units: switch (item[OutingFields.units]) {
-                final int value when value >= 1 => value,
-                _ => 1,
-              },
-              note: item[OutingFields.note] as String?,
-              name: item[OutingFields.guestName] as String?,
-              colorValue: AccentColor.fromHex(
-                item[OutingFields.guestColor] as String?,
-              ),
-            ),
-      ],
-      photos: [
-        for (final item in _maps(data[OutingFields.photos]))
-          if (item[OutingFields.photoUrl] is String)
-            OutingPhoto(
-              url: item[OutingFields.photoUrl] as String,
-              width: _int(item[OutingFields.photoWidth]),
-              height: _int(item[OutingFields.photoHeight]),
-              bytes: _int(item[OutingFields.photoBytes]),
-              label: item[OutingFields.photoLabel] as String?,
-              marks: [
-                for (final mark in _maps(item[OutingFields.photoMarks]))
-                  ?_mark(mark),
-              ],
-            ),
-      ],
+      payers: BillWire.payersFrom(data[OutingFields.payers]),
+      participants: BillWire.participantsFrom(data[OutingFields.participants]),
+      photos: BillWire.photosFrom(data[OutingFields.photos]),
       deleted: data[OutingFields.deleted] == true,
       deletedAt: _date(data[OutingFields.deletedAt]),
     );
@@ -144,46 +104,10 @@ abstract final class OutingMapper {
     OutingFields.description: outing.description.trim(),
     OutingFields.total: outing.total,
     OutingFields.date: Timestamp.fromDate(outing.date),
-    OutingFields.payers: [
-      for (final p in outing.payers)
-        {OutingFields.uid: p.uid, OutingFields.amount: p.amount},
-    ],
-    OutingFields.participants: [
-      for (final p in outing.participants)
-        {
-          OutingFields.uid: p.uid,
-          OutingFields.share: p.share,
-          OutingFields.fixed: p.fixed,
-          if (p.units > 1 && !p.fixed) OutingFields.units: p.units,
-          OutingFields.note: ?p.note,
-          OutingFields.guestName: ?p.name,
-          if (p.colorValue case final color? when p.isGuest)
-            OutingFields.guestColor: AccentColor.toHex(color),
-        },
-    ],
+    OutingFields.payers: BillWire.payersToWire(outing.payers),
+    OutingFields.participants: BillWire.participantsToWire(outing.participants),
     OutingFields.memberUids: outing.memberUids,
-    OutingFields.photos: [
-      for (final p in outing.photos)
-        {
-          OutingFields.photoUrl: p.url,
-          OutingFields.photoWidth: p.width,
-          OutingFields.photoHeight: p.height,
-          OutingFields.photoBytes: p.bytes,
-          OutingFields.photoLabel: ?p.label,
-          OutingFields.photoMarks: [
-            for (final m in p.marks)
-              {
-                OutingFields.uid: m.uid,
-                OutingFields.markLeft: m.left,
-                OutingFields.markTop: m.top,
-                OutingFields.markWidth: m.width,
-                OutingFields.markHeight: m.height,
-                OutingFields.amount: m.amount,
-                OutingFields.markSource: m.source.wire,
-              },
-          ],
-        },
-    ],
+    OutingFields.photos: BillWire.photosToWire(outing.photos),
   };
 
   /// Document of a new outing, created by `outing.createdBy`.
@@ -245,48 +169,5 @@ abstract final class OutingMapper {
     AuditLogFields.timestamp: FieldValue.serverTimestamp(),
   };
 
-  /// A mark, or `null` when it is not a valid one (outside the photo, no
-  /// person, no positive amount).
-  static PriceMark? _mark(Map<Object?, Object?> data) {
-    double? fraction(String key) {
-      final value = data[key];
-      return value is num && value >= 0 && value <= 1 ? value.toDouble() : null;
-    }
-
-    final uid = data[OutingFields.uid];
-    final amount = data[OutingFields.amount];
-    final left = fraction(OutingFields.markLeft);
-    final top = fraction(OutingFields.markTop);
-    final width = fraction(OutingFields.markWidth);
-    final height = fraction(OutingFields.markHeight);
-    if (uid is! String ||
-        uid.isEmpty ||
-        amount is! int ||
-        amount <= 0 ||
-        left == null ||
-        top == null ||
-        width == null ||
-        height == null ||
-        width == 0 ||
-        height == 0) {
-      return null;
-    }
-    return PriceMark(
-      uid: uid,
-      left: left,
-      top: top,
-      width: width,
-      height: height,
-      amount: amount,
-      source: PriceSource.fromWire(data[OutingFields.markSource]),
-    );
-  }
-
-  static Iterable<Map<Object?, Object?>> _maps(Object? value) =>
-      value is List ? value.whereType<Map<Object?, Object?>>() : const [];
-
-  static int _int(Object? value) => value is int ? value : 0;
-
-  static DateTime? _date(Object? value) =>
-      value is Timestamp ? value.toDate() : null;
+  static DateTime? _date(Object? value) => BillWire.dateOf(value);
 }

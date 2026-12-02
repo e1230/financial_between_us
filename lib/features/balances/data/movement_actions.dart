@@ -100,6 +100,9 @@ class MovementActions {
         ? null
         : await _upload(receipt, groupId: groupId, me: me);
     final isContacts = ContactLedger.isContacts(groupId);
+    // DECISIÓN: "Registrar deuda" only links outings, never events: the debts
+    // of an event come from its settlement (closing it), so a hand-written
+    // one cannot add to what the event says.
     final debt = LedgerMovement(
       id: '',
       groupId: groupId,

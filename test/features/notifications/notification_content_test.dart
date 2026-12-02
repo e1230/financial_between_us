@@ -36,7 +36,147 @@ Map<String, Object?> _outing({String share = '32000', String paid = '0'}) => {
   'paid': paid,
 };
 
+Map<String, Object?> _event({
+  String owe = '220000',
+  String owed = '0',
+  String version = '1',
+}) => {
+  'type': 'event.closed',
+  'groupId': 'g1',
+  'groupName': 'Viernes',
+  'actorUid': 'ana',
+  'actorName': 'Ana Ruiz',
+  'recipientUid': 'beto',
+  'eventId': 'ev1',
+  'eventName': 'Viaje a Villa de Leyva',
+  'owe': owe,
+  'owed': owed,
+  'version': version,
+};
+
+Map<String, Object?> _eventCreated() => {
+  'type': 'event.created',
+  'groupId': 'g1',
+  'groupName': 'Viernes',
+  'actorUid': 'ana',
+  'actorName': 'Ana Ruiz',
+  'recipientUid': 'beto',
+  'eventId': 'ev1',
+  'eventName': 'Viaje a Villa de Leyva',
+};
+
+Map<String, Object?> _eventSection({
+  String share = '100000',
+  String paid = '0',
+}) => {
+  'type': 'event.section_added',
+  'groupId': 'g1',
+  'groupName': 'Viernes',
+  'actorUid': 'ana',
+  'actorName': 'Ana Ruiz',
+  'recipientUid': 'beto',
+  'eventId': 'ev1',
+  'eventName': 'Viaje a Villa de Leyva',
+  'sectionId': 's1',
+  'sectionName': 'Hospedaje',
+  'share': share,
+  'paid': paid,
+};
+
 void main() {
+  group('a new event, for the members added to it', () {
+    test('tells who added them and opens the event', () {
+      final message = PushMessage.parse(_eventCreated());
+      expect(message, isA<EventCreatedPush>());
+      expect(message!.key, 'event_created_ev1');
+      final c = NotificationContent.of(message);
+      expect(c.title, 'Ana te agregó a «Viaje a Villa de Leyva»');
+      expect(c.body, 'Ya puedes agregar sus gastos · Viernes');
+      expect(c.channel, NotificationChannelKind.movements);
+      expect(c.showsAnswerActions, isFalse);
+      expect(c.route, AppRoutes.eventDetailFor('g1', 'ev1'));
+    });
+
+    test('without group name or actor name', () {
+      final c = _content({
+        ..._eventCreated(),
+        'groupName': '',
+        'actorName': '',
+      });
+      expect(c.title, 'Alguien te agregó a «Viaje a Villa de Leyva»');
+      expect(c.body, 'Ya puedes agregar sus gastos');
+    });
+  });
+
+  group('a section added to an event, for the people in it', () {
+    test('a participant gets their share and opens the event', () {
+      final message = PushMessage.parse(_eventSection());
+      expect(message, isA<EventSectionAddedPush>());
+      expect(message!.key, 'event_section_s1');
+      final c = NotificationContent.of(message);
+      expect(c.title, 'Ana agregó «Hospedaje» a «Viaje a Villa de Leyva»');
+      expect(c.body, r'Tu parte: $ 100.000 · Viernes');
+      expect(c.channel, NotificationChannelKind.movements);
+      expect(c.showsAnswerActions, isFalse);
+      expect(c.route, AppRoutes.eventDetailFor('g1', 'ev1'));
+    });
+
+    test('a payer who does not take part sees what they paid', () {
+      expect(
+        _content(_eventSection(share: '0', paid: '300000')).body,
+        r'Pagaste $ 300.000 · Viernes',
+      );
+    });
+
+    test('never says it was applied to the balance', () {
+      expect(_content(_eventSection()).body, isNot(contains('saldo')));
+      expect(_content(_eventSection()).body, isNot(contains('aplicó')));
+    });
+
+    test('a different section is a different notification', () {
+      final first = PushMessage.parse(_eventSection())!;
+      final second = PushMessage.parse({
+        ..._eventSection(),
+        'sectionId': 's2',
+      })!;
+      expect(notificationIdOf(first.key), isNot(notificationIdOf(second.key)));
+    });
+  });
+
+  group('a closed event, for the people in its settlement', () {
+    test('someone who owes gets what they owe and opens the event', () {
+      final message = PushMessage.parse(_event());
+      expect(message, isA<EventClosedPush>());
+      expect(PushMessage.parse(message!.toData()), isA<EventClosedPush>());
+      final c = NotificationContent.of(message);
+      expect(c.title, 'Ana cerró «Viaje a Villa de Leyva»');
+      expect(c.body, r'Debes $ 220.000 · Viernes');
+      expect(c.channel, NotificationChannelKind.movements);
+      expect(c.showsAnswerActions, isFalse);
+      expect(c.route, AppRoutes.eventDetailFor('g1', 'ev1'));
+    });
+
+    test('someone who is owed, and someone who is even', () {
+      expect(
+        _content(_event(owe: '0', owed: '40000')).body,
+        r'Te deben $ 40.000 · Viernes',
+      );
+      expect(_content(_event(owe: '0')).body, 'Quedaste a mano · Viernes');
+    });
+
+    test('each version is its own notification', () {
+      final first = PushMessage.parse(_event())!;
+      final second = PushMessage.parse(_event(version: '2'))!;
+      expect(first.key, 'event_ev1_v1');
+      expect(second.key, 'event_ev1_v2');
+      expect(notificationIdOf(first.key), isNot(notificationIdOf(second.key)));
+    });
+
+    test('an event without id is ignored', () {
+      expect(PushMessage.parse({..._event(), 'eventId': ''}), isNull);
+    });
+  });
+
   group('a new outing, for the people in it', () {
     test('a participant gets their share and opens the outing', () {
       final message = PushMessage.parse(_outing());

@@ -1,5 +1,5 @@
 import 'package:financial_between_us/features/events/presentation/events_screen.dart';
-import 'package:financial_between_us/features/events/presentation/new_event_screen.dart';
+import 'package:financial_between_us/features/events/presentation/form/event_form_screen.dart';
 import 'package:financial_between_us/core/router/app_router.dart';
 import 'package:financial_between_us/core/theme/app_theme.dart';
 import 'package:financial_between_us/core/widgets/fbu_pill_button.dart';
@@ -626,15 +626,13 @@ void main() {
       expect(find.text('Nueva salida'), findsWidgets);
     });
 
-    testWidgets('"Agregar evento" opens the new event placeholder', (
-      tester,
-    ) async {
+    testWidgets('"Agregar evento" opens the new event form', (tester) async {
       await pumpHome(tester);
       await tap(tester, find.bySemanticsLabel('Agregar'));
       await tap(tester, find.text('Agregar evento'));
 
-      expect(find.byType(NewEventScreen), findsOneWidget);
-      expect(find.text('Muy pronto'), findsOneWidget);
+      expect(find.byType(EventFormScreen), findsOneWidget);
+      expect(find.text('Nuevo evento'), findsWidgets);
     });
 
     testWidgets('"Agregar ingreso" only offers people who owe the user', (
@@ -724,7 +722,7 @@ void main() {
       await tap(tester, find.text('Eventos'));
       expect(find.byType(AvatarMenuScreen), findsNothing);
       expect(find.byType(EventsScreen), findsOneWidget);
-      expect(find.text('Muy pronto'), findsOneWidget);
+      expect(find.text('Muy pronto'), findsNothing);
     });
 
     testWidgets('the Perfil tab shows the profile settings', (tester) async {

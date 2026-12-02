@@ -240,6 +240,14 @@ class _PersonBalanceScreenState extends ConsumerState<PersonBalanceScreen> {
   }) async {
     // A debt of an outing opens the outing (a notification's "Rechazar" still
     // opens the movement, to reject it).
+    final eventId = movement.eventId;
+    if (!openReject &&
+        movement.isDebt &&
+        movement.kind == DebtKind.event &&
+        eventId != null) {
+      await context.push(AppRoutes.eventDetailFor(movement.groupId, eventId));
+      return;
+    }
     final outingId = movement.outingId;
     if (!openReject &&
         movement.isDebt &&

@@ -28,7 +28,10 @@ OutingsRepository outingsRepository(Ref ref) => NotifyingOutingsRepository(
 
 @Riverpod(keepAlive: true)
 OutingPhotoUploader outingPhotoUploader(Ref ref) =>
-    CloudinaryOutingPhotoUploader(ref.watch(cloudinaryImageUploaderProvider));
+    CloudinaryOutingPhotoUploader(
+      ref.watch(cloudinaryImageUploaderProvider),
+      folderOf: (groupId) => 'fbu/outings/$groupId',
+    );
 
 @Riverpod(keepAlive: true)
 OutingActions outingActions(Ref ref) => OutingActions(

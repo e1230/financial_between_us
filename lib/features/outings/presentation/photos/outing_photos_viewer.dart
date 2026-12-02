@@ -6,6 +6,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../auth/data/auth_providers.dart';
 import '../../../balances/presentation/balances_format.dart';
+import '../../../profile/domain/user_profile.dart';
 import '../../data/outings_providers.dart';
 import '../../data/photo_crop.dart';
 import '../../domain/group_outing.dart';
@@ -21,7 +22,7 @@ import 'marks_painter.dart';
 /// The photos of an outing, full screen: zoom and swipe between them, with
 /// the prices marked on each (read only) and, below, what each person has
 /// marked. Its author can go to "Editar fotos y precios".
-class OutingPhotosViewer extends ConsumerStatefulWidget {
+class OutingPhotosViewer extends ConsumerWidget {
   const OutingPhotosViewer({
     super.key,
     required this.groupId,
@@ -34,10 +35,55 @@ class OutingPhotosViewer extends ConsumerStatefulWidget {
   final int initialIndex;
 
   @override
-  ConsumerState<OutingPhotosViewer> createState() => _OutingPhotosViewerState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(authStateChangesProvider).value?.uid ?? '';
+    final outing = ref.watch(outingByIdProvider(groupId, outingId)).value;
+    final canEdit = outing != null && outing.createdBy == me && !outing.deleted;
+    return PhotosViewer(
+      photos: outing?.photos ?? const <OutingPhoto>[],
+      guests: OutingGuestsScope.profilesOf(outing?.participants ?? const []),
+      me: me,
+      initialIndex: initialIndex,
+      coverHeroTag: outing == null ? null : outingCoverTag(outing.id),
+      onEdit: canEdit
+          ? () => context.push(AppRoutes.editOutingFor(groupId, outingId))
+          : null,
+    );
+  }
 }
 
-class _OutingPhotosViewerState extends ConsumerState<OutingPhotosViewer> {
+/// A list of photos, full screen: zoom and swipe between them, with the
+/// prices marked on each (read only) and, below, what each person has
+/// marked. [onEdit], when given, adds the "Editar fotos y precios" button.
+/// Shared by outings and events.
+class PhotosViewer extends ConsumerStatefulWidget {
+  const PhotosViewer({
+    super.key,
+    required this.photos,
+    required this.me,
+    this.guests = const {},
+    this.initialIndex = 0,
+    this.coverHeroTag,
+    this.onEdit,
+  });
+
+  final List<OutingPhoto> photos;
+  final String me;
+
+  /// Profiles of the people without an account in the photos, by their
+  /// `contact:{id}`.
+  final Map<String, UserProfile> guests;
+  final int initialIndex;
+
+  /// Tag of the Hero that flies from the cover to the first photo.
+  final String? coverHeroTag;
+  final VoidCallback? onEdit;
+
+  @override
+  ConsumerState<PhotosViewer> createState() => _PhotosViewerState();
+}
+
+class _PhotosViewerState extends ConsumerState<PhotosViewer> {
   late final PageController _pages = PageController(
     initialPage: widget.initialIndex,
   );
@@ -54,18 +100,15 @@ class _OutingPhotosViewerState extends ConsumerState<OutingPhotosViewer> {
     final tokens = context.tokens;
     final styles = OutingsTextStyles.of(context);
     final padding = MediaQuery.paddingOf(context);
-    final me = ref.watch(authStateChangesProvider).value?.uid ?? '';
-    final outing = ref
-        .watch(outingByIdProvider(widget.groupId, widget.outingId))
-        .value;
-    final photos = outing?.photos ?? const <OutingPhoto>[];
+    final me = widget.me;
+    final photos = widget.photos;
     final index = photos.isEmpty ? 0 : _index.clamp(0, photos.length - 1);
-    final canEdit = outing != null && outing.createdBy == me && !outing.deleted;
+    final onEdit = widget.onEdit;
 
     return Scaffold(
       backgroundColor: tokens.brandBackground,
       body: OutingGuestsScope(
-        guests: OutingGuestsScope.profilesOf(outing?.participants ?? const []),
+        guests: widget.guests,
         child: Column(
           children: [
             SizedBox(height: padding.top),
@@ -90,16 +133,11 @@ class _OutingPhotosViewerState extends ConsumerState<OutingPhotosViewer> {
                       style: styles.barTitle,
                     ),
                   ),
-                  if (canEdit)
+                  if (onEdit != null)
                     IconButton(
                       tooltip: OutingsStrings.editPhotos,
                       color: tokens.textPrimary,
-                      onPressed: () => context.push(
-                        AppRoutes.editOutingFor(
-                          widget.groupId,
-                          widget.outingId,
-                        ),
-                      ),
+                      onPressed: onEdit,
                       icon: const Icon(Icons.edit_outlined),
                     ),
                   SizedBox(width: tokens.space1),
@@ -116,9 +154,7 @@ class _OutingPhotosViewerState extends ConsumerState<OutingPhotosViewer> {
                       itemBuilder: (context, i) => _ViewerPage(
                         photo: photos[i],
                         me: me,
-                        heroTag: i == 0 && outing != null
-                            ? outingCoverTag(outing.id)
-                            : null,
+                        heroTag: i == 0 ? widget.coverHeroTag : null,
                       ),
                     ),
             ),

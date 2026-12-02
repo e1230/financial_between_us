@@ -5,6 +5,9 @@ enum PendingKind {
   /// Unpaid (part of) a debt of an outing.
   outing,
 
+  /// Unpaid (part of) a payment of the settlement of an event.
+  event,
+
   /// Unpaid (part of) a direct debt.
   direct,
 
@@ -144,12 +147,14 @@ final class PairLedger {
         PendingItem(
           id: debt.id,
           groupId: debt.groupId,
-          kind: debt.kind == DebtKind.outing
-              ? PendingKind.outing
-              : PendingKind.direct,
+          kind: switch (debt.kind) {
+            DebtKind.outing => PendingKind.outing,
+            DebtKind.event => PendingKind.event,
+            DebtKind.direct => PendingKind.direct,
+          },
           debtorUid: debt.debtorUid,
           creditorUid: debt.creditorUid,
-          title: debt.outingName ?? debt.concept,
+          title: debt.eventName ?? debt.outingName ?? debt.concept,
           date: debt.date,
           original: debt.amount,
           remaining: debt.amount,

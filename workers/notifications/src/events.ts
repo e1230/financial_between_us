@@ -24,6 +24,15 @@ export const adminMemberEventTypes = [
 /** Someone created an outing (and its debts). */
 export const outingCreatedType = 'outing.created';
 
+/** Someone created an event: its participants are told they were added. */
+export const eventCreatedType = 'event.created';
+
+/** Someone added a section to an existing event. */
+export const eventSectionAddedType = 'event.section_added';
+
+/** The author of an event closed it (its settlement is in the ledger). */
+export const eventClosedType = 'event.closed';
+
 export type MovementEventType = (typeof movementEventTypes)[number];
 export type SelfMemberEventType = (typeof selfMemberEventTypes)[number];
 export type AdminMemberEventType = (typeof adminMemberEventTypes)[number];
@@ -31,6 +40,14 @@ export type AdminMemberEventType = (typeof adminMemberEventTypes)[number];
 export type NotifyRequest =
   | { type: MovementEventType; groupId: string; movementIds: string[] }
   | { type: typeof outingCreatedType; groupId: string; outingId: string }
+  | { type: typeof eventClosedType; groupId: string; eventId: string }
+  | { type: typeof eventCreatedType; groupId: string; eventId: string }
+  | {
+      type: typeof eventSectionAddedType;
+      groupId: string;
+      eventId: string;
+      sectionId: string;
+    }
   | { type: SelfMemberEventType; groupId: string }
   | { type: AdminMemberEventType; groupId: string; memberUid: string };
 
@@ -72,14 +89,21 @@ export function parseRequest(body: unknown): NotifyRequest {
   if (typeof body !== 'object' || body === null) {
     throw new EventError(400, 'body must be an object');
   }
-  const { type, groupId, movementIds, memberUid, outingId } = body as Record<
-    string,
-    unknown
-  >;
+  const { type, groupId, movementIds, memberUid, outingId, eventId, sectionId } =
+    body as Record<string, unknown>;
   if (!isId(groupId)) throw new EventError(400, 'invalid groupId');
   if (type === outingCreatedType) {
     if (!isId(outingId)) throw new EventError(400, 'invalid outingId');
     return { type, groupId, outingId };
+  }
+  if (type === eventClosedType || type === eventCreatedType) {
+    if (!isId(eventId)) throw new EventError(400, 'invalid eventId');
+    return { type, groupId, eventId };
+  }
+  if (type === eventSectionAddedType) {
+    if (!isId(eventId)) throw new EventError(400, 'invalid eventId');
+    if (!isId(sectionId)) throw new EventError(400, 'invalid sectionId');
+    return { type, groupId, eventId, sectionId };
   }
   if (isOneOf(movementEventTypes, type)) {
     if (
@@ -259,7 +283,11 @@ export interface MemberContext {
 export function memberDelivery(
   request: Exclude<
     NotifyRequest,
-    { type: MovementEventType } | { type: typeof outingCreatedType }
+    | { type: MovementEventType }
+    | { type: typeof outingCreatedType }
+    | { type: typeof eventClosedType }
+    | { type: typeof eventCreatedType }
+    | { type: typeof eventSectionAddedType }
   >,
   { caller, group, actor, member, target, audited }: MemberContext,
 ): Delivery {
@@ -353,7 +381,7 @@ export function memberDelivery(
   };
 }
 
-/** `[{uid, <amountKey>}]` of an outing as uid → whole pesos (repeats add up). */
+/** `[{uid, <amountKey>}]` of an outing or a section as uid → whole pesos (repeats add up). */
 function amountsOf(
   data: Record<string, unknown>,
   key: string,
@@ -407,6 +435,168 @@ export function outingDeliveries({
   };
   return people.map((uid) => ({
     key: `oc_${group.id}_${outing.id}_${uid}`,
+    recipients: [uid],
+    data: {
+      ...base,
+      share: String(shares.get(uid) ?? 0),
+      paid: String(paid.get(uid) ?? 0),
+    },
+  }));
+}
+
+export interface EventContext {
+  caller: string;
+  group: Doc;
+  actor: Doc | null;
+  event: Doc;
+}
+
+/**
+ * One delivery per person in a closed event (the ones still in the group)
+ * but who closed it, each with what they owe and are owed in its settlement:
+ * "Ana cerró «Viaje»: Debes $ 220.000". Closing again after a reopen is
+ * another settlement version, so it is announced again.
+ */
+export function eventClosedDeliveries({
+  caller,
+  group,
+  actor,
+  event,
+}: EventContext): Delivery[] {
+  const e = event.data;
+  if (str(e, 'createdBy') !== caller || str(e, 'closedBy') !== caller) {
+    throw new EventError(403, 'not its author');
+  }
+  if (e.deleted === true) throw new EventError(409, 'deleted');
+  if (str(e, 'status') !== 'closed') throw new EventError(409, 'not closed');
+  const version = int(e, 'settlementVersion');
+  if (version === null || version < 1) throw new EventError(409, 'never closed');
+
+  const owe = new Map<string, number>();
+  const owed = new Map<string, number>();
+  const settlement = e.settlement;
+  if (Array.isArray(settlement)) {
+    for (const item of settlement) {
+      if (typeof item !== 'object' || item === null) continue;
+      const transfer = item as Record<string, unknown>;
+      const from = str(transfer, 'from');
+      const to = str(transfer, 'to');
+      const amount = int(transfer, 'amount');
+      if (from === null || to === null || amount === null) continue;
+      owe.set(from, (owe.get(from) ?? 0) + amount);
+      owed.set(to, (owed.get(to) ?? 0) + amount);
+    }
+  }
+
+  const members = strings(group.data, 'members');
+  const people = without(
+    strings(e, 'participantUids').filter((uid) => members.includes(uid)),
+    caller,
+  );
+  const base = {
+    ...baseData(eventClosedType, group, caller, displayName(actor)),
+    eventId: event.id,
+    eventName: str(e, 'name') ?? '',
+    version: String(version),
+  };
+  return people.map((uid) => ({
+    key: `ev_${group.id}_${event.id}_${version}_${uid}`,
+    recipients: [uid],
+    data: {
+      ...base,
+      owe: String(owe.get(uid) ?? 0),
+      owed: String(owed.get(uid) ?? 0),
+    },
+  }));
+}
+
+/**
+ * One delivery per participant of a new event (the ones still in the group)
+ * but its author: "Ana te agregó a «Viaje»". The sections written with the
+ * event are covered by this notice.
+ */
+export function eventCreatedDeliveries({
+  caller,
+  group,
+  actor,
+  event,
+}: EventContext): Delivery[] {
+  const e = event.data;
+  if (str(e, 'createdBy') !== caller) throw new EventError(403, 'not its author');
+  if (e.deleted === true) throw new EventError(409, 'deleted');
+
+  const members = strings(group.data, 'members');
+  const people = without(
+    strings(e, 'participantUids').filter((uid) => members.includes(uid)),
+    caller,
+  );
+  const base = {
+    ...baseData(eventCreatedType, group, caller, displayName(actor)),
+    eventId: event.id,
+    eventName: str(e, 'name') ?? '',
+  };
+  return people.map((uid) => ({
+    key: `evc_${group.id}_${event.id}_${uid}`,
+    recipients: [uid],
+    data: base,
+  }));
+}
+
+export interface SectionContext extends EventContext {
+  section: Doc;
+}
+
+/** An account of a section without a user: a guest of the catalog of its
+ * author (`contact:{cid}`, or a participant with a name). */
+function isGuest(uid: string, participant: Record<string, unknown> | undefined) {
+  return uid.startsWith('contact:') || str(participant ?? {}, 'name') !== null;
+}
+
+/**
+ * One delivery per person in a section added to an open event (payers and
+ * participants with an account, still in the group) but who added it, each
+ * with their share and what they paid: "Ana agregó «Hospedaje» a «Viaje»".
+ */
+export function eventSectionAddedDeliveries({
+  caller,
+  group,
+  actor,
+  event,
+  section,
+}: SectionContext): Delivery[] {
+  const e = event.data;
+  const s = section.data;
+  if (str(s, 'createdBy') !== caller) throw new EventError(403, 'not its author');
+  if (e.deleted === true || s.deleted === true) throw new EventError(409, 'deleted');
+  if (str(e, 'status') !== 'open') throw new EventError(409, 'not open');
+
+  const guests = new Set<string>();
+  if (Array.isArray(s.participants)) {
+    for (const item of s.participants) {
+      if (typeof item !== 'object' || item === null) continue;
+      const participant = item as Record<string, unknown>;
+      const uid = str(participant, 'uid');
+      if (uid !== null && isGuest(uid, participant)) guests.add(uid);
+    }
+  }
+  const shares = amountsOf(s, 'participants', 'share');
+  const paid = amountsOf(s, 'payers', 'amount');
+  const members = strings(group.data, 'members');
+  const people = without(
+    [...paid.keys(), ...shares.keys()].filter(
+      (uid) => !uid.startsWith('contact:') && !guests.has(uid) && members.includes(uid),
+    ),
+    caller,
+  );
+  const base = {
+    ...baseData(eventSectionAddedType, group, caller, displayName(actor)),
+    eventId: event.id,
+    eventName: str(e, 'name') ?? '',
+    sectionId: section.id,
+    sectionName: str(s, 'name') ?? '',
+  };
+  return people.map((uid) => ({
+    key: `evs_${group.id}_${event.id}_${section.id}_${uid}`,
     recipients: [uid],
     data: {
       ...base,

@@ -16,6 +16,13 @@
  * - `--delete-legacy` is a separate step, run after checking the console: it
  *   removes `groups/{gid}/events/*` documents whose copy exists in `outings`,
  *   so the collection is free for the new events.
+ * - It never touches the new events (the module of plans with sections lives
+ *   in the same `groups/{gid}/events` collection): an old outing is a
+ *   document of `events` WITHOUT `dateFrom`, and a movement is renamed only
+ *   when its `eventId` is one of those outings (or already one in `outings`).
+ *   Documents with `dateFrom` and the debts of their settlement
+ *   (`kind: 'event'`, `eventId` of a new event) are left as they are, so
+ *   running it again after the new module is in use is safe.
  * - With `FIRESTORE_EMULATOR_HOST` set, no service account or token is
  *   needed (use `--project` or `GCLOUD_PROJECT` for the project id).
  *
@@ -177,11 +184,21 @@ async function commit(writes: Write[]): Promise<void> {
   }
 }
 
+/** A document of `groups/{gid}/events` that is an old outing: the new events
+ * always have `dateFrom`. */
+function isLegacyEvent(doc: RawDoc): boolean {
+  return !('dateFrom' in (doc.fields ?? {}));
+}
+
 /** The write that renames the event fields of a movement, or `null` when it
- * is already migrated. */
-function renameWrite(doc: RawDoc): Write | null {
+ * is already migrated or does not belong to an old outing. [outingIds] are the
+ * ids of the old outings (never of a new event): a debt of a new event has
+ * `kind: 'event'` and an `eventId` that is not among them, and stays as it is. */
+function renameWrite(doc: RawDoc, outingIds: ReadonlySet<string>): Write | null {
   const fields = { ...(doc.fields ?? {}) };
   const kind = (fields.kind as { stringValue?: string } | undefined)?.stringValue;
+  const eventId = (fields.eventId as { stringValue?: string } | undefined)?.stringValue;
+  if (eventId === undefined || !outingIds.has(eventId)) return null;
   const hasId = 'eventId' in fields;
   const hasName = 'eventName' in fields;
   if (kind !== 'event' && !hasId && !hasName) return null;
@@ -243,7 +260,8 @@ if (args.deleteLegacy) {
   let deleted = 0;
   for (const group of groups) {
     const gid = idOf(group);
-    const legacy = await list(`groups/${gid}/events`);
+    // Only old outings: the new events (with `dateFrom`) stay.
+    const legacy = (await list(`groups/${gid}/events`)).filter(isLegacyEvent);
     if (legacy.length === 0) continue;
     const copied = new Set((await list(`groups/${gid}/outings`)).map(idOf));
     const writes: Write[] = [];
@@ -263,12 +281,24 @@ let copiedTotal = 0;
 let movementsTotal = 0;
 let contactMovementsTotal = 0;
 
+// The ids of every old outing: the ones still in `events` (without
+// `dateFrom`) and the ones already copied to `outings`. A debt is renamed
+// only when it points to one of them, never to a new event.
+const outingIds = new Set<string>();
+for (const group of groups) {
+  const gid = idOf(group);
+  for (const doc of await list(`groups/${gid}/events`)) {
+    if (isLegacyEvent(doc)) outingIds.add(idOf(doc));
+  }
+  for (const doc of await list(`groups/${gid}/outings`)) outingIds.add(idOf(doc));
+}
+
 for (const group of groups) {
   const gid = idOf(group);
 
   // Step 1: copy the outings as they are (raw fields keep timestamps).
   const existing = new Set((await list(`groups/${gid}/outings`)).map(idOf));
-  const legacy = await list(`groups/${gid}/events`);
+  const legacy = (await list(`groups/${gid}/events`)).filter(isLegacyEvent);
   const writes: Write[] = [];
   let copied = 0;
   for (const doc of legacy) {
@@ -287,7 +317,7 @@ for (const group of groups) {
   // Step 2: rename the fields of the group's movements.
   let renamed = 0;
   for (const doc of await list(`groups/${gid}/movements`)) {
-    const write = renameWrite(doc);
+    const write = renameWrite(doc, outingIds);
     if (write === null) continue;
     writes.push(write);
     renamed++;
@@ -317,7 +347,7 @@ for (const user of await list('users')) {
   const uid = idOf(user);
   const writes: Write[] = [];
   for (const doc of await list(`users/${uid}/contactMovements`)) {
-    const write = renameWrite(doc);
+    const write = renameWrite(doc, outingIds);
     if (write !== null) writes.push(write);
   }
   if (writes.length === 0) continue;

@@ -73,7 +73,7 @@ abstract final class HomeStrings {
   static const String addOuting = 'Agregar salida';
   static const String addOutingText = 'Comida o plan con cuenta repartida';
   static const String addEvent = 'Agregar evento';
-  static const String addEventText = 'Planes del grupo · muy pronto';
+  static const String addEventText = 'Viaje o plan con varios gastos';
 
   // Group selector
   static const String yourGroups = 'TUS GRUPOS';
@@ -100,7 +100,7 @@ abstract final class HomeStrings {
   static const String menuOutings = 'Salidas';
   static const String menuOutingsText = 'Comidas y planes con cuenta repartida';
   static const String menuEvents = 'Eventos';
-  static const String menuEventsText = 'Muy pronto';
+  static const String menuEventsText = 'Viajes y planes con varios gastos';
   static const String menuBalances = 'Saldos';
   static const String menuBalancesText = 'Quién le debe a quién';
   static const String signOut = 'Cerrar sesión';

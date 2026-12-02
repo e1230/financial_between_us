@@ -31,6 +31,9 @@ enum DebtKind {
   /// A share of an outing (an outing whose bill was split).
   outing('outing'),
 
+  /// A payment of the settlement of an event (written when it is closed).
+  event('event'),
+
   /// Registered by hand, without an outing ("deuda natural").
   direct('direct');
 
@@ -150,6 +153,10 @@ abstract class LedgerMovement with _$LedgerMovement {
     /// Only for debts of an outing.
     String? outingId,
     String? outingName,
+
+    /// Only for debts of the settlement of an event.
+    String? eventId,
+    String? eventName,
 
     /// Debt: what it was for ("Taxi"). Payment: empty.
     @Default('') String concept,

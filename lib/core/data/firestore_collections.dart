@@ -36,6 +36,14 @@ abstract final class FirestoreCollections {
   /// who took part; their debts live in [groupMovements].
   static const String groupOutings = 'outings';
 
+  /// `groups/{groupId}/events/{eventId}`: plans with several sections (a
+  /// trip, a birthday); their settlement debts live in [groupMovements].
+  static const String groupEvents = 'events';
+
+  /// `groups/{groupId}/events/{eventId}/sections/{sectionId}`: the bills of
+  /// an event, each one filled like an outing.
+  static const String eventSections = 'sections';
+
   /// `groups/{groupId}/auditLog/{logId}`: write-only change log.
   static const String groupAuditLog = 'auditLog';
 

@@ -9,6 +9,9 @@ enum MovementIconKind {
   /// Calendar in the user's soft color over their tint.
   outing,
 
+  /// Event in the user's soft color over their tint.
+  event,
+
   /// Swap arrows in white over `surfaceVariant`.
   direct,
 
@@ -37,6 +40,11 @@ class MovementIcon extends StatelessWidget {
     final (icon, background, foreground) = switch (kind) {
       MovementIconKind.outing => (
         Icons.calendar_today_outlined,
+        palette.userTint,
+        palette.userSoft,
+      ),
+      MovementIconKind.event => (
+        Icons.event_outlined,
         palette.userTint,
         palette.userSoft,
       ),

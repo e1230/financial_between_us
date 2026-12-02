@@ -315,7 +315,7 @@ abstract final class OutingSplitter {
     for (final p in participants) {
       // A guest owes nothing in the group: the payers cover their share.
       if (p.share <= 0 || p.isGuest) continue;
-      final parts = _proportional(p.share, payers, total);
+      final parts = proportional(p.share, payers, total);
       for (var i = 0; i < payers.length; i++) {
         final creditor = payers[i].uid;
         if (creditor == p.uid || parts[i] <= 0) continue;
@@ -328,8 +328,9 @@ abstract final class OutingSplitter {
   }
 
   /// [share] split in proportion to what each payer put, adding up to
-  /// exactly [share].
-  static List<int> _proportional(
+  /// exactly [share]: the largest remainder method (ties go to the earlier
+  /// payer). Also used to spread the share of a guest among the payers.
+  static List<int> proportional(
     int share,
     List<OutingPayer> payers,
     int total,

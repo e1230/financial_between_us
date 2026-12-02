@@ -5,7 +5,7 @@ import 'package:financial_between_us/features/outings/domain/outing_debt_state.d
 import 'package:financial_between_us/features/outings/domain/outing_edit_plan.dart';
 import 'package:financial_between_us/features/outings/domain/outing_splitter.dart';
 import 'package:financial_between_us/features/outings/domain/group_outing.dart';
-import 'package:financial_between_us/features/outings/presentation/form/outing_draft.dart';
+import 'package:financial_between_us/features/outings/domain/bill_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/ledger_builders.dart';
@@ -64,10 +64,11 @@ void main() {
     );
   });
 
-  group('OutingDraft', () {
-    final draft = OutingDraft.newFor(
-      'me',
-      now: date,
+  group('BillDraft', () {
+    final draft = BillDraft.newFor(
+      payer: 'me',
+      checked: ['me'],
+      date: date,
     ).copyWith(name: 'Asado', total: () => 90000, checked: ['me', 'juli']);
 
     test('a guest added takes part and keeps their name in the outing', () {
@@ -111,7 +112,7 @@ void main() {
             createdBy: 'me',
             members: const ['me', 'juli'],
           );
-      final again = OutingDraft.of(outing);
+      final again = BillDraft.of(outing);
       expect(again.guests.single.name, 'Tío Carlos');
       expect(again.isChecked(carlos), isTrue);
       expect(again.guestProfiles[carlos]?.displayName, 'Tío Carlos');

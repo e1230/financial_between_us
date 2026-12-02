@@ -11,6 +11,9 @@ enum TypeChipKind {
   /// A debt of an outing: user tint and soft color.
   outing,
 
+  /// A payment of the settlement of an event: user tint and soft color.
+  event,
+
   /// A direct debt: white at 8 %.
   direct,
 
@@ -36,6 +39,7 @@ class TypeChip extends StatelessWidget {
 
   static String labelOf(TypeChipKind kind) => switch (kind) {
     TypeChipKind.outing => BalancesStrings.outing,
+    TypeChipKind.event => BalancesStrings.event,
     TypeChipKind.direct => BalancesStrings.direct,
     TypeChipKind.paymentIn ||
     TypeChipKind.paymentOut => BalancesStrings.payment,
@@ -53,6 +57,7 @@ class TypeChip extends StatelessWidget {
     );
     final (background, foreground) = switch (kind) {
       TypeChipKind.outing ||
+      TypeChipKind.event ||
       TypeChipKind.paymentOut => (palette.userTint, palette.userSoft),
       TypeChipKind.direct ||
       TypeChipKind.credit => (neutral, tokens.textPrimary),

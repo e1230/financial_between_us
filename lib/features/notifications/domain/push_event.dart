@@ -98,3 +98,50 @@ final class OutingCreatedEvent extends PushEvent {
   @override
   Map<String, Object> toJson() => {...super.toJson(), 'outingId': outingId};
 }
+
+/// The author of an event closed it (its payments are now in Saldos): the
+/// people in its settlement are told what they owe or are owed.
+final class EventClosedEvent extends PushEvent {
+  const EventClosedEvent(super.groupId, this.eventId);
+
+  final String eventId;
+
+  @override
+  String get type => 'event.closed';
+
+  @override
+  Map<String, Object> toJson() => {...super.toJson(), 'eventId': eventId};
+}
+
+/// Someone created an event: the members taking part are told they were
+/// added (its sections written in the same batch are not announced apart).
+final class EventCreatedEvent extends PushEvent {
+  const EventCreatedEvent(super.groupId, this.eventId);
+
+  final String eventId;
+
+  @override
+  String get type => 'event.created';
+
+  @override
+  Map<String, Object> toJson() => {...super.toJson(), 'eventId': eventId};
+}
+
+/// Someone added a section to an existing event: the people in that section
+/// are told. Editing, deleting or reordering sections is not announced.
+final class EventSectionAddedEvent extends PushEvent {
+  const EventSectionAddedEvent(super.groupId, this.eventId, this.sectionId);
+
+  final String eventId;
+  final String sectionId;
+
+  @override
+  String get type => 'event.section_added';
+
+  @override
+  Map<String, Object> toJson() => {
+    ...super.toJson(),
+    'eventId': eventId,
+    'sectionId': sectionId,
+  };
+}

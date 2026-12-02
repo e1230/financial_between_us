@@ -3,10 +3,14 @@ import 'package:financial_between_us/features/balances/domain/movement_failure.d
 import 'package:financial_between_us/features/groups/domain/group.dart';
 import 'package:financial_between_us/features/groups/domain/group_code_lookup.dart';
 import 'package:financial_between_us/features/groups/domain/group_failure.dart';
+import 'package:financial_between_us/features/events/domain/event_close_plan.dart';
+import 'package:financial_between_us/features/events/domain/group_event.dart';
+import 'package:financial_between_us/features/notifications/data/notifying_events_repository.dart';
 import 'package:financial_between_us/features/notifications/data/notifying_groups_repository.dart';
 import 'package:financial_between_us/features/notifications/data/notifying_movements_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/events_fakes.dart';
 import '../../support/group_fakes.dart';
 import '../../support/movements_fakes.dart';
 import '../../support/notification_fakes.dart';
@@ -23,6 +27,129 @@ LedgerMovement _payment(String groupId) => LedgerMovement(
 );
 
 void main() {
+  group('events', () {
+    late FakeMovementsRepository movements;
+    late FakeEventsRepository inner;
+    late FakeNotificationDispatcher dispatcher;
+    late NotifyingEventsRepository repo;
+
+    setUp(() {
+      movements = FakeMovementsRepository();
+      inner = FakeEventsRepository(
+        movements,
+        events: [leyvaEvent()],
+        sections: leyvaSections(),
+      );
+      dispatcher = FakeNotificationDispatcher();
+      repo = NotifyingEventsRepository(inner, dispatcher);
+    });
+
+    test('closing an event tells the Worker once, after the write', () async {
+      final event = leyvaEvent();
+      await repo.close(
+        event: event,
+        plan: EventClosePlan.of(const {sampleMe: 100, 'santi': -100}),
+        uid: sampleMe,
+      );
+      expect(inner.eventOf('leyva')?.isClosed, isTrue);
+      expect(dispatcher.bodies, [
+        {'type': 'event.closed', 'groupId': sampleGroupId, 'eventId': 'leyva'},
+      ]);
+    });
+
+    test('creating an event tells the Worker once, after the write', () async {
+      final id = await repo.create(
+        leyvaEvent().copyWith(id: ''),
+        leyvaSections().map((s) => s.copyWith(id: '')).toList(),
+      );
+      expect(inner.eventOf(id), isNotNull);
+      // The sections written with it are not announced apart.
+      expect(dispatcher.bodies, [
+        {'type': 'event.created', 'groupId': sampleGroupId, 'eventId': id},
+      ]);
+    });
+
+    test('a failed create notifies nobody', () async {
+      inner.writeError = const MovementNetworkFailure();
+      await expectLater(
+        repo.create(leyvaEvent(), const []),
+        throwsA(isA<MovementNetworkFailure>()),
+      );
+      expect(dispatcher.bodies, isEmpty);
+    });
+
+    test('adding a section tells the Worker with the new section id', () async {
+      final section = leyvaSections().first.copyWith(id: '');
+      final id = await repo.addSection(section);
+      expect(id, isNotEmpty);
+      expect(dispatcher.bodies, [
+        {
+          'type': 'event.section_added',
+          'groupId': sampleGroupId,
+          'eventId': 'leyva',
+          'sectionId': id,
+        },
+      ]);
+    });
+
+    test('a failed addSection notifies nobody', () async {
+      inner.writeError = const MovementNetworkFailure();
+      await expectLater(
+        repo.addSection(leyvaSections().first),
+        throwsA(isA<MovementNetworkFailure>()),
+      );
+      expect(dispatcher.bodies, isEmpty);
+    });
+
+    test('editing, deleting or reordering sections notifies nobody', () async {
+      final section = leyvaSections().first;
+      await repo.updateSection(
+        before: section,
+        section: section.copyWith(name: 'Otro nombre'),
+        uid: sampleMe,
+      );
+      await repo.deleteSection(section: section, uid: sampleMe);
+      await repo.reorderSections(
+        event: leyvaEvent(),
+        sections: leyvaSections(),
+        uid: sampleMe,
+      );
+      expect(inner.calls, contains('updateSection:${section.id}'));
+      expect(dispatcher.bodies, isEmpty);
+    });
+
+    test('a failed close notifies nobody', () async {
+      inner.writeError = const MovementNetworkFailure();
+      await expectLater(
+        repo.close(
+          event: leyvaEvent(),
+          plan: EventClosePlan.of(const {}),
+          uid: sampleMe,
+        ),
+        throwsA(isA<MovementNetworkFailure>()),
+      );
+      expect(dispatcher.bodies, isEmpty);
+    });
+
+    test('everything else goes straight through, without notices', () async {
+      final event = leyvaEvent();
+      await repo
+          .reopen(
+            event: event.copyWith(status: EventStatus.closed),
+            uid: sampleMe,
+          )
+          .catchError((_) {});
+      await repo.deleteSection(section: leyvaSections().first, uid: sampleMe);
+      await repo.reorderSections(
+        event: event,
+        sections: leyvaSections(),
+        uid: sampleMe,
+      );
+      expect(dispatcher.bodies, isEmpty);
+      expect(inner.calls, contains('deleteSection:s-hospedaje'));
+    });
+  });
+
   group('movements', () {
     late FakeMovementsRepository inner;
     late FakeNotificationDispatcher dispatcher;

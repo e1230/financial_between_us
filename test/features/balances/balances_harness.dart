@@ -7,6 +7,8 @@ import 'package:financial_between_us/features/balances/data/balances_providers.d
 import 'package:financial_between_us/features/balances/domain/ledger_movement.dart';
 import 'package:financial_between_us/features/contacts/data/contacts_providers.dart';
 import 'package:financial_between_us/features/contacts/domain/contact.dart';
+import 'package:financial_between_us/features/events/data/events_providers.dart';
+import 'package:financial_between_us/features/events/domain/group_event.dart';
 import 'package:financial_between_us/features/outings/data/outings_providers.dart';
 import 'package:financial_between_us/features/outings/data/price_reader.dart';
 import 'package:financial_between_us/features/outings/domain/group_outing.dart';
@@ -26,6 +28,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/contacts_fakes.dart';
+import '../../support/events_fakes.dart';
 import '../../support/outings_fakes.dart';
 import '../../support/fakes.dart';
 import '../../support/group_fakes.dart';
@@ -85,8 +88,12 @@ class BalancesHarness {
     required this.photoUploader,
     required this.contacts,
     required this.contactMovements,
+    required this.events,
+    required this.eventPhotoUploader,
   });
 
+  final FakeEventsRepository events;
+  final FakeOutingPhotoUploader eventPhotoUploader;
   final FakeContactsRepository contacts;
   final FakeContactMovementsRepository contactMovements;
 
@@ -110,6 +117,9 @@ Future<BalancesHarness> pumpBalances(
   List<Group>? groups,
   FakeMovementsRepository? movements,
   List<GroupOuting> outings = const [],
+  List<GroupEvent> events = const [],
+  List<EventSection> eventSections = const [],
+  Object? eventsWatchError,
   List<PriceReading> readings = const [],
   Size size = const Size(360, 800),
   double textScale = 1,
@@ -136,6 +146,13 @@ Future<BalancesHarness> pumpBalances(
   final contactsRepo = FakeContactsRepository(contacts);
   final contactMovementsRepo = FakeContactMovementsRepository(contactMovements);
   final outingsRepo = FakeOutingsRepository(repo, outings);
+  final eventsRepo = FakeEventsRepository(
+    repo,
+    events: events,
+    sections: eventSections,
+  );
+  eventsRepo.watchError = eventsWatchError;
+  final eventPhotoUploader = FakeOutingPhotoUploader();
   final priceReader = FakePriceReader(readings);
   final photoProcessor = FakePhotoProcessor();
   final photoUploader = FakeOutingPhotoUploader();
@@ -200,6 +217,8 @@ Future<BalancesHarness> pumpBalances(
         shareServiceProvider.overrideWithValue(share),
         movementsRepositoryProvider.overrideWithValue(repo),
         outingsRepositoryProvider.overrideWithValue(outingsRepo),
+        eventsRepositoryProvider.overrideWithValue(eventsRepo),
+        eventPhotoUploaderProvider.overrideWithValue(eventPhotoUploader),
         priceReaderProvider.overrideWithValue(priceReader),
         photoProcessorProvider.overrideWithValue(photoProcessor),
         outingPhotoUploaderProvider.overrideWithValue(photoUploader),
@@ -241,6 +260,8 @@ Future<BalancesHarness> pumpBalances(
     priceReader: priceReader,
     photoProcessor: photoProcessor,
     photoUploader: photoUploader,
+    events: eventsRepo,
+    eventPhotoUploader: eventPhotoUploader,
   );
 }
 

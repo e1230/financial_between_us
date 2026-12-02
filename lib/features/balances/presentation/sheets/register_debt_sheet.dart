@@ -46,6 +46,7 @@ Future<String?> showRegisterDebtSheet(
   required List<DebtGroupOption> groups,
   int? initialAmount,
   GroupOuting? initialOuting,
+  String? initialConcept,
 }) => showBalancesSheet<String>(
   context: context,
   builder: (_) => RegisterDebtSheet(
@@ -56,6 +57,7 @@ Future<String?> showRegisterDebtSheet(
     groups: groups,
     initialAmount: initialAmount,
     initialOuting: initialOuting,
+    initialConcept: initialConcept,
   ),
 );
 
@@ -77,6 +79,7 @@ class RegisterDebtSheet extends ConsumerStatefulWidget {
     required this.groups,
     this.initialAmount,
     this.initialOuting,
+    this.initialConcept,
   });
 
   final String me;
@@ -90,6 +93,9 @@ class RegisterDebtSheet extends ConsumerStatefulWidget {
 
   /// The outing the debt starts linked to; its name is the concept.
   final GroupOuting? initialOuting;
+
+  /// What the concept starts with (a debt of a section of an event).
+  final String? initialConcept;
 
   @override
   ConsumerState<RegisterDebtSheet> createState() => _RegisterDebtSheetState();
@@ -120,7 +126,11 @@ class _RegisterDebtSheetState extends ConsumerState<RegisterDebtSheet> {
       _value = amount;
       _amount.text = PesosInputFormatter.format(amount);
     }
-    if (widget.initialOuting case final outing?) _concept.text = outing.name;
+    if (widget.initialOuting case final outing?) {
+      _concept.text = outing.name;
+    } else if (widget.initialConcept case final concept?) {
+      _concept.text = concept;
+    }
   }
 
   @override

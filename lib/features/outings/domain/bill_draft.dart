@@ -1,10 +1,10 @@
-import '../../../contacts/domain/contact_party.dart';
-import '../../../profile/domain/user_profile.dart';
-import '../../domain/outing_splitter.dart';
-import '../../domain/group_outing.dart';
-import '../../domain/photo_draft.dart';
-import '../../domain/photo_marks.dart';
-import '../outings_metrics.dart';
+import '../../contacts/domain/contact_party.dart';
+import '../../events/domain/group_event.dart';
+import '../../profile/domain/user_profile.dart';
+import 'group_outing.dart';
+import 'outing_splitter.dart';
+import 'photo_draft.dart';
+import 'photo_marks.dart';
 
 /// A guest of the draft: a contact of the author (a person without an
 /// account), with the name and color the outing keeps for them.
@@ -24,10 +24,11 @@ final class DraftGuest {
       ContactParty.profileOf(partyId: uid, name: name, colorValue: colorValue);
 }
 
-/// What the outing form holds while it is being filled. Immutable: every
-/// change makes a new draft.
-final class OutingDraft {
-  const OutingDraft({
+/// What the bill form holds while it is being filled: an outing, or a section
+/// of an event (both are a bill split among people). Immutable: every change
+/// makes a new draft.
+final class BillDraft {
+  const BillDraft({
     required this.date,
     required this.singlePayer,
     this.name = '',
@@ -42,12 +43,15 @@ final class OutingDraft {
     this.guests = const [],
   });
 
-  /// A new outing of [me]: they paid everything and only they are checked.
-  factory OutingDraft.newFor(String me, {required DateTime now}) =>
-      OutingDraft(date: now, singlePayer: me, checked: [me]);
+  /// A new bill: [payer] paid everything and [checked] take part.
+  factory BillDraft.newFor({
+    required String payer,
+    required List<String> checked,
+    required DateTime date,
+  }) => BillDraft(date: date, singlePayer: payer, checked: checked);
 
   /// The draft of an existing [outing], to edit it.
-  factory OutingDraft.of(GroupOuting outing) => OutingDraft(
+  factory BillDraft.of(GroupOuting outing) => BillDraft(
     name: outing.name,
     description: outing.description,
     total: outing.total,
@@ -75,8 +79,42 @@ final class OutingDraft {
     ],
   );
 
-  /// At most this many photos per outing.
+  /// The draft of an existing [section] of an event, to edit it.
+  factory BillDraft.ofSection(EventSection section) => BillDraft(
+    name: section.name,
+    total: section.total,
+    date: section.date,
+    singlePayer: section.payers.length == 1 ? section.payers.single.uid : null,
+    splitPayers: section.payers.length == 1 ? const [] : section.payers,
+    checked: [for (final p in section.participants) p.uid],
+    fixed: {
+      for (final p in section.participants)
+        if (p.fixed) p.uid: p.share,
+    },
+    notes: {for (final p in section.participants) p.uid: ?p.note},
+    units: {
+      for (final p in section.participants)
+        if (p.units > 1 && !p.fixed) p.uid: p.units,
+    },
+    photos: [for (final p in section.photos) PhotoDraft.of(p)],
+    guests: [
+      for (final p in section.guests)
+        DraftGuest(
+          uid: p.uid,
+          name: p.name ?? '',
+          colorValue: p.colorValue ?? UserProfile.defaultColorValue,
+        ),
+    ],
+  );
+
+  /// At most this many photos per bill.
   static const int maxPhotos = 4;
+
+  /// Limits of the form (the security rules enforce the same ones).
+  static const int nameMin = 2;
+  static const int nameMax = 40;
+  static const int descriptionMax = 140;
+  static const int unitsMax = 9;
 
   final String name;
   final String description;
@@ -119,12 +157,12 @@ final class OutingDraft {
   };
 
   /// Adds [guest] (they take part right away).
-  OutingDraft addGuest(DraftGuest guest) => isGuest(guest.uid)
+  BillDraft addGuest(DraftGuest guest) => isGuest(guest.uid)
       ? this
       : copyWith(guests: [...guests, guest], checked: [...checked, guest.uid]);
 
   /// Removes the guest [uid] (and their share set by hand).
-  OutingDraft removeGuest(String uid) => copyWith(
+  BillDraft removeGuest(String uid) => copyWith(
     guests: [
       for (final g in guests)
         if (g.uid != uid) g,
@@ -187,18 +225,18 @@ final class OutingDraft {
   NameIssue? get nameIssue {
     final length = name.trim().length;
     if (length == 0) return NameIssue.required;
-    if (length < OutingsMetrics.nameMin) return NameIssue.tooShort;
-    if (length > OutingsMetrics.nameMax) return NameIssue.tooLong;
+    if (length < nameMin) return NameIssue.tooShort;
+    if (length > nameMax) return NameIssue.tooLong;
     return null;
   }
 
   /// Ready to be saved.
   bool isValid(List<String> members) =>
       nameIssue == null &&
-      description.trim().length <= OutingsMetrics.descriptionMax &&
+      description.trim().length <= descriptionMax &&
       split(members).isValid;
 
-  OutingDraft copyWith({
+  BillDraft copyWith({
     String? name,
     String? description,
     int? Function()? total,
@@ -211,7 +249,7 @@ final class OutingDraft {
     Map<String, int>? units,
     List<PhotoDraft>? photos,
     List<DraftGuest>? guests,
-  }) => OutingDraft(
+  }) => BillDraft(
     name: name ?? this.name,
     description: description ?? this.description,
     total: total == null ? this.total : total(),
@@ -227,7 +265,7 @@ final class OutingDraft {
   );
 
   /// Sets the photos; everybody with prices marked on them takes part.
-  OutingDraft withPhotos(List<PhotoDraft> photos) {
+  BillDraft withPhotos(List<PhotoDraft> photos) {
     final next = copyWith(photos: photos);
     return next.copyWith(
       checked: [
@@ -240,7 +278,7 @@ final class OutingDraft {
 
   /// Checks or unchecks [uid] (unchecking drops their fixed share; a guest
   /// is removed).
-  OutingDraft toggle(String uid) => isGuest(uid)
+  BillDraft toggle(String uid) => isGuest(uid)
       ? removeGuest(uid)
       : isChecked(uid)
       ? copyWith(
@@ -253,7 +291,7 @@ final class OutingDraft {
 
   /// Sets the share of [uid] by hand, or back to an equal part when
   /// [share] is `null`.
-  OutingDraft withShare(String uid, int? share, String? note) {
+  BillDraft withShare(String uid, int? share, String? note) {
     final trimmed = note?.trim() ?? '';
     return copyWith(
       fixed: share == null ? ({...fixed}..remove(uid)) : {...fixed, uid: share},
@@ -265,10 +303,10 @@ final class OutingDraft {
     );
   }
 
-  /// Sets the parts of [uid], from 1 to [OutingsMetrics.unitsMax] (1 is the
+  /// Sets the parts of [uid], from 1 to [unitsMax] (1 is the
   /// default and is not stored).
-  OutingDraft withUnits(String uid, int value) {
-    final clamped = value.clamp(1, OutingsMetrics.unitsMax);
+  BillDraft withUnits(String uid, int value) {
+    final clamped = value.clamp(1, unitsMax);
     return copyWith(
       units: clamped == 1
           ? ({...units}..remove(uid))
@@ -277,8 +315,17 @@ final class OutingDraft {
   }
 
   /// "Partes iguales": drops every share set by hand and every extra part.
-  OutingDraft equalShares() =>
+  BillDraft equalShares() =>
       copyWith(fixed: const {}, notes: const {}, units: const {});
+
+  /// The shares of [members] with the name and color of the guests.
+  List<OutingParticipant> _participants(List<String> members) => [
+    for (final p in split(members).participants)
+      if (guests.where((g) => g.uid == p.uid).firstOrNull case final g?)
+        p.copyWith(name: g.name, colorValue: g.colorValue)
+      else
+        p,
+  ];
 
   /// The outing this draft describes.
   GroupOuting toOuting({
@@ -295,14 +342,30 @@ final class OutingDraft {
     date: date,
     createdBy: createdBy,
     payers: payers,
-    participants: [
-      for (final p in split(members).participants)
-        if (guests.where((g) => g.uid == p.uid).firstOrNull case final g?)
-          p.copyWith(name: g.name, colorValue: g.colorValue)
-        else
-          p,
-    ],
+    participants: _participants(members),
     // The photos are uploaded on save (see `OutingActions`).
+  );
+
+  /// The section of an event this draft describes.
+  EventSection toSection({
+    required String id,
+    required String eventId,
+    required String groupId,
+    required String createdBy,
+    required List<String> members,
+    int order = 0,
+  }) => EventSection(
+    id: id,
+    eventId: eventId,
+    groupId: groupId,
+    name: name.trim(),
+    total: total ?? 0,
+    date: date,
+    order: order,
+    createdBy: createdBy,
+    payers: payers,
+    participants: _participants(members),
+    // The photos are uploaded on save (see `EventActions`).
   );
 }
 

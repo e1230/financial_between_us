@@ -12,7 +12,7 @@ import '../dialogs/confirm_dialog.dart';
 import '../outings_metrics.dart';
 import '../outings_strings.dart';
 import '../outings_text_styles.dart';
-import '../form/outing_draft.dart';
+import '../../domain/bill_draft.dart';
 import 'photo_image.dart';
 
 /// "Fotos de la salida": the photos in a 2-column grid (the first is the
@@ -26,6 +26,8 @@ Future<void> showPhotosSheet(
   required ValueChanged<List<PhotoDraft>> onChanged,
   required Future<PhotoDraft?> Function(ReceiptSource source) onAdd,
   required Future<PhotoDraft?> Function(PhotoDraft photo) onEdit,
+  String title = OutingsStrings.photosTitle,
+  String footnote = OutingsStrings.photosFootnote,
 }) => showBalancesSheet<void>(
   context: context,
   builder: (_) => _PhotosSheet(
@@ -33,6 +35,8 @@ Future<void> showPhotosSheet(
     onChanged: onChanged,
     onAdd: onAdd,
     onEdit: onEdit,
+    title: title,
+    footnote: footnote,
   ),
 );
 
@@ -42,8 +46,12 @@ class _PhotosSheet extends StatefulWidget {
     required this.onChanged,
     required this.onAdd,
     required this.onEdit,
+    required this.title,
+    required this.footnote,
   });
 
+  final String title;
+  final String footnote;
   final List<PhotoDraft> photos;
   final ValueChanged<List<PhotoDraft>> onChanged;
   final Future<PhotoDraft?> Function(ReceiptSource source) onAdd;
@@ -89,7 +97,7 @@ class _PhotosSheetState extends State<_PhotosSheet> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final styles = OutingsTextStyles.of(context);
-    final canAdd = _photos.length < OutingDraft.maxPhotos;
+    final canAdd = _photos.length < BillDraft.maxPhotos;
     final tiles = <Widget>[
       for (var i = 0; i < _photos.length; i++)
         _PhotoTile(
@@ -114,7 +122,7 @@ class _PhotosSheetState extends State<_PhotosSheet> {
       ],
     ];
     return BalancesSheetFrame(
-      title: OutingsStrings.photosTitle,
+      title: widget.title,
       subtitle: OutingsStrings.photosSubtitle(_photos.length),
       footer: FbuPrimaryButton(
         onPressed: () => Navigator.of(context).pop(),
@@ -136,7 +144,7 @@ class _PhotosSheetState extends State<_PhotosSheet> {
           ),
         ),
         SizedBox(height: tokens.space2),
-        Text(OutingsStrings.photosFootnote, style: styles.summary),
+        Text(widget.footnote, style: styles.summary),
       ],
     );
   }

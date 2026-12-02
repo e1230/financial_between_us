@@ -1,5 +1,3 @@
-import 'dart:developer' as developer;
-
 import '../../balances/domain/movement_failure.dart';
 import '../domain/outing_edit_plan.dart';
 import '../domain/outing_progress.dart';
@@ -7,6 +5,7 @@ import '../domain/outing_splitter.dart';
 import '../domain/group_outing.dart';
 import '../domain/photo_draft.dart';
 import 'outing_photo_uploader.dart';
+import 'photo_uploads.dart';
 import 'outings_repository.dart';
 
 /// What saving an outing did: its id and how many photos could not be
@@ -22,51 +21,12 @@ class OutingActions {
   final OutingPhotoUploader uploader;
 
   /// Times an upload is tried before giving up on that photo.
-  static const int uploadAttempts = 2;
+  static const int uploadAttempts = photoUploadAttempts;
 
-  /// Uploads the local [photos] (twice at most each) and returns them as
-  /// saved, keeping their marks, and how many failed.
-  // DECISIÓN: a photo that cannot be uploaded does not stop the outing: the
-  // shares were already computed with its marks; the toast says so.
   Future<(List<OutingPhoto>, int)> _upload(
     String groupId,
     List<PhotoDraft> photos,
-  ) async {
-    final saved = <OutingPhoto>[];
-    var failed = 0;
-    for (final photo in photos) {
-      final path = photo.localPath;
-      if (photo.isUploaded || path == null) {
-        saved.add(photo.toPhoto());
-        continue;
-      }
-      OutingPhoto? uploaded;
-      for (var i = 0; i < uploadAttempts && uploaded == null; i++) {
-        try {
-          uploaded = await uploader.upload(path, groupId: groupId);
-        } catch (error) {
-          developer.log(
-            'Photo upload failed',
-            name: 'fbu.outings',
-            error: error,
-          );
-        }
-      }
-      if (uploaded == null) {
-        failed++;
-      } else {
-        saved.add(
-          photo.toPhoto(
-            url: uploaded.url,
-            width: uploaded.width == 0 ? null : uploaded.width,
-            height: uploaded.height == 0 ? null : uploaded.height,
-            bytes: uploaded.bytes,
-          ),
-        );
-      }
-    }
-    return (saved, failed);
-  }
+  ) => uploadPhotoDrafts(uploader, groupId, photos);
 
   /// The debts [outing] creates (see [OutingSplitter.debtsOf]).
   static List<OutingDebt> debtsOf(GroupOuting outing) => OutingSplitter.debtsOf(

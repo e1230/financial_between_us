@@ -97,6 +97,42 @@ abstract final class NotificationStrings {
     if (share > 0) 'Ya se aplicó a tu saldo',
   ].join(' · ');
 
+  // A new event, for the members added to it.
+  static String eventCreated(String first, String event) =>
+      '${_with(first, _someone)} te agregó a «$event»';
+
+  static String eventCreatedBody({required String group}) =>
+      ['Ya puedes agregar sus gastos', if (group.isNotEmpty) group].join(' · ');
+
+  // A section added to an event, for the people in it.
+  static String eventSectionAdded(String first, String section, String event) =>
+      '${_with(first, _someone)} agregó «$section» a «$event»';
+
+  static String eventSectionAddedBody({
+    required int share,
+    required int paid,
+    required String group,
+  }) => [
+    if (share > 0) 'Tu parte: ${_amount(share)}',
+    if (share == 0 && paid > 0) 'Pagaste ${_amount(paid)}',
+    if (group.isNotEmpty) group,
+  ].join(' · ');
+
+  // A closed event, for the people in its settlement.
+  static String eventClosed(String first, String event) =>
+      '${_with(first, _someone)} cerró «$event»';
+
+  static String eventClosedBody({
+    required int owe,
+    required int owed,
+    required String group,
+  }) => [
+    if (owe > 0) 'Debes ${_amount(owe)}',
+    if (owe == 0 && owed > 0) 'Te deben ${_amount(owed)}',
+    if (owe == 0 && owed == 0) 'Quedaste a mano',
+    if (group.isNotEmpty) group,
+  ].join(' · ');
+
   // Membership.
   static String newMemberTitle(String group) => 'Nuevo integrante en $group';
   static String joinedBody(String first) =>

@@ -20,6 +20,8 @@ abstract final class MovementFields {
   static const String kind = 'kind';
   static const String outingId = 'outingId';
   static const String outingName = 'outingName';
+  static const String eventId = 'eventId';
+  static const String eventName = 'eventName';
   static const String concept = 'concept';
 
   /// `[{targetId, amount}]`.
@@ -89,6 +91,8 @@ abstract final class MovementMapper {
       kind: DebtKind.fromWire(data[MovementFields.kind]),
       outingId: data[MovementFields.outingId] as String?,
       outingName: data[MovementFields.outingName] as String?,
+      eventId: data[MovementFields.eventId] as String?,
+      eventName: data[MovementFields.eventName] as String?,
       concept: data[MovementFields.concept] as String? ?? '',
       appliedTo: _applications(data[MovementFields.appliedTo]),
       account: _account(data[MovementFields.account]),
@@ -119,6 +123,10 @@ abstract final class MovementMapper {
       MovementFields.kind: movement.kind.wire,
       MovementFields.outingId: movement.outingId,
       MovementFields.outingName: movement.outingName,
+      // Only written for the debts of an event (the contacts' ledger has no
+      // such fields, and its rules do not accept them).
+      MovementFields.eventId: ?movement.eventId,
+      MovementFields.eventName: ?movement.eventName,
     },
     MovementFields.concept: movement.concept.trim(),
     if (movement.isPayment)

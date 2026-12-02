@@ -92,6 +92,8 @@ abstract final class BalancesStrings {
   static String pendingSection(int count) => 'PENDIENTES · $count';
   static const String noPending = 'No tienen nada pendiente.';
   static const String outing = 'Salida';
+  static const String event = 'Evento';
+  static const String eventSettlement = 'Liquidación del evento';
   static const String direct = 'Directo';
   static const String payment = 'Pago';
   static const String rejected = 'Rechazado';
@@ -122,6 +124,7 @@ abstract final class BalancesStrings {
   static const String seeAll = 'Ver todo';
   static const String filterAll = 'Todo';
   static const String filterOutings = 'Salidas';
+  static const String filterEvents = 'Eventos';
   static const String filterDirect = 'Directos';
   static const String filterPayments = 'Pagos';
   static const String noHistory = 'Todavía no hay movimientos.';
@@ -233,6 +236,7 @@ abstract final class BalancesStrings {
   static const String paidTo = 'Pagado a';
   static const String concepto = 'Concepto';
   static const String outingLabel = 'Salida';
+  static const String eventLabel = 'Evento';
   static const String note = 'Nota';
   static const String reason = 'Motivo';
   static String rejectHintPayment(String firstName, int amount) =>

@@ -21,7 +21,19 @@ class CameraButton extends StatelessWidget {
     required this.onCamera,
     required this.onGallery,
     required this.onPhotos,
+    this.photosLabel = OutingsStrings.photosTitle,
+    this.takeLabel = OutingsStrings.takePhoto,
+    this.chooseLabel = OutingsStrings.choosePhoto,
+    this.countLabel = OutingsStrings.photosButton,
   });
+
+  /// What the thumbnail says (tooltip and, with [countLabel], to a screen
+  /// reader) and the tooltips of the camera and the gallery; an event's
+  /// form uses its own.
+  final String photosLabel;
+  final String takeLabel;
+  final String chooseLabel;
+  final String Function(int count) countLabel;
 
   final List<PhotoDraft> photos;
   final VoidCallback? onCamera;
@@ -55,12 +67,12 @@ class CameraButton extends StatelessWidget {
               children: [
                 RoundIconButton(
                   icon: Icons.photo_camera_outlined,
-                  tooltip: OutingsStrings.takePhoto,
+                  tooltip: takeLabel,
                   onPressed: onCamera,
                 ),
                 RoundIconButton(
                   icon: Icons.image_outlined,
-                  tooltip: OutingsStrings.choosePhoto,
+                  tooltip: chooseLabel,
                   onPressed: onGallery,
                 ),
               ],
@@ -70,6 +82,8 @@ class CameraButton extends StatelessWidget {
               cover: cover,
               count: photos.length,
               onTap: onPhotos,
+              label: photosLabel,
+              countLabel: countLabel,
             ),
     );
   }
@@ -93,8 +107,12 @@ class _Thumbnail extends StatelessWidget {
     required this.cover,
     required this.count,
     required this.onTap,
+    required this.label,
+    required this.countLabel,
   });
 
+  final String label;
+  final String Function(int count) countLabel;
   final PhotoDraft cover;
   final int count;
   final VoidCallback? onTap;
@@ -105,10 +123,10 @@ class _Thumbnail extends StatelessWidget {
     final styles = OutingsTextStyles.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Tooltip(
-      message: OutingsStrings.photosTitle,
+      message: label,
       child: Semantics(
         button: true,
-        label: OutingsStrings.photosButton(count),
+        label: countLabel(count),
         excludeSemantics: true,
         child: GestureDetector(
           onTap: onTap == null

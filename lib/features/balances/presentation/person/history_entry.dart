@@ -51,10 +51,12 @@ final class HistoryEntry {
     final String title;
     final TypeChipKind chip;
     if (m.isDebt) {
-      final isOuting = m.kind == DebtKind.outing;
-      icon = isOuting ? MovementIconKind.outing : MovementIconKind.direct;
-      title = m.outingName ?? m.concept;
-      chip = isOuting ? TypeChipKind.outing : TypeChipKind.direct;
+      (icon, chip) = switch (m.kind) {
+        DebtKind.outing => (MovementIconKind.outing, TypeChipKind.outing),
+        DebtKind.event => (MovementIconKind.event, TypeChipKind.event),
+        DebtKind.direct => (MovementIconKind.direct, TypeChipKind.direct),
+      };
+      title = m.eventName ?? m.outingName ?? m.concept;
     } else {
       icon = received ? MovementIconKind.received : MovementIconKind.paid;
       final target = m.appliedTo.isEmpty
@@ -88,6 +90,8 @@ final class HistoryEntry {
         who = m.creditorUid == me
             ? BalancesStrings.youPaidBill
             : BalancesStrings.paidBill(otherFirst);
+      } else if (m.kind == DebtKind.event) {
+        who = BalancesStrings.eventSettlement;
       } else {
         who = m.createdBy == me
             ? BalancesStrings.registeredByYou
@@ -100,7 +104,9 @@ final class HistoryEntry {
           : related[m.appliedTo.first.targetId];
       detail = [
         if (target != null)
-          BalancesStrings.appliedTo(target.outingName ?? target.concept),
+          BalancesStrings.appliedTo(
+            target.eventName ?? target.outingName ?? target.concept,
+          ),
         date,
         ?m.account?.name,
       ].join(' · ');
@@ -161,12 +167,14 @@ final class HistoryEntry {
 enum HistoryFilter {
   all,
   outings,
+  events,
   direct,
   payments;
 
   bool accepts(LedgerMovement m) => switch (this) {
     HistoryFilter.all => true,
     HistoryFilter.outings => m.isDebt && m.kind == DebtKind.outing,
+    HistoryFilter.events => m.isDebt && m.kind == DebtKind.event,
     HistoryFilter.direct => m.isDebt && m.kind == DebtKind.direct,
     HistoryFilter.payments => m.isPayment,
   };
@@ -174,6 +182,7 @@ enum HistoryFilter {
   String get label => switch (this) {
     HistoryFilter.all => BalancesStrings.filterAll,
     HistoryFilter.outings => BalancesStrings.filterOutings,
+    HistoryFilter.events => BalancesStrings.filterEvents,
     HistoryFilter.direct => BalancesStrings.filterDirect,
     HistoryFilter.payments => BalancesStrings.filterPayments,
   };

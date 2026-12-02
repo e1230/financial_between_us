@@ -1,12 +1,14 @@
 import 'package:financial_between_us/features/outings/domain/group_outing.dart';
 import 'package:financial_between_us/features/outings/presentation/outings_metrics.dart';
-import 'package:financial_between_us/features/outings/presentation/form/outing_draft.dart';
+import 'package:financial_between_us/features/outings/domain/bill_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final base = OutingDraft.newFor(
-    'me',
-    now: DateTime(2026, 11, 28),
+  billDraftForEventsTests();
+  final base = BillDraft.newFor(
+    payer: 'me',
+    checked: ['me'],
+    date: DateTime(2026, 11, 28),
   ).copyWith(checked: ['me', 'a', 'b'], total: () => 90000);
 
   group('parts of a participant', () {
@@ -68,7 +70,7 @@ void main() {
           OutingParticipant(uid: 'b', share: 15000),
         ],
       );
-      final draft = OutingDraft.of(outing);
+      final draft = BillDraft.of(outing);
       expect(draft.units, {'a': 2});
       final saved = draft.toOuting(
         id: 'e',
@@ -77,6 +79,76 @@ void main() {
         members: ['me', 'a', 'b'],
       );
       expect(saved.participants.map((p) => p.units), [1, 2, 1]);
+    });
+  });
+}
+
+void billDraftForEventsTests() {
+  group('a bill of an event section', () {
+    final date = DateTime(2026, 11, 29, 21);
+
+    test('newFor: one payer, the people of the event checked', () {
+      final draft = BillDraft.newFor(
+        payer: 'me',
+        checked: const ['me', 'ana', 'bob'],
+        date: date,
+      );
+      expect(draft.singlePayer, 'me');
+      expect(draft.checked, ['me', 'ana', 'bob']);
+      expect(draft.date, date);
+      expect(draft.total, isNull);
+      expect(draft.payers.single.uid, 'me');
+    });
+
+    test('toSection: shares, payers and order of the draft', () {
+      final draft = BillDraft.newFor(
+        payer: 'me',
+        checked: const ['me', 'ana', 'bob'],
+        date: date,
+      ).copyWith(name: ' Hospedaje ', total: () => 600000);
+      final section = draft.toSection(
+        id: 's1',
+        eventId: 'e1',
+        groupId: 'g1',
+        createdBy: 'me',
+        members: const ['me', 'ana', 'bob'],
+        order: 2,
+      );
+      expect(section.id, 's1');
+      expect(section.eventId, 'e1');
+      expect(section.groupId, 'g1');
+      expect(section.name, 'Hospedaje');
+      expect(section.total, 600000);
+      expect(section.order, 2);
+      expect(section.createdBy, 'me');
+      expect(section.payers.single.uid, 'me');
+      expect(section.participants.map((p) => p.share), [
+        200000,
+        200000,
+        200000,
+      ]);
+      expect(section.participants.fold(0, (sum, p) => sum + p.share), 600000);
+    });
+
+    test('ofSection brings a saved section back to the form', () {
+      final draft = BillDraft.newFor(
+        payer: 'me',
+        checked: const ['me', 'ana'],
+        date: date,
+      ).copyWith(name: 'Cena', total: () => 100000).withUnits('ana', 3);
+      final section = draft.toSection(
+        id: 's1',
+        eventId: 'e1',
+        groupId: 'g1',
+        createdBy: 'me',
+        members: const ['me', 'ana'],
+      );
+      final back = BillDraft.ofSection(section);
+      expect(back.name, 'Cena');
+      expect(back.total, 100000);
+      expect(back.unitsOf('ana'), 3);
+      expect(back.checked, ['me', 'ana']);
+      expect(back.singlePayer, 'me');
     });
   });
 }

@@ -12,6 +12,9 @@ Cloudflare Worker (plan gratuito) que envía las notificaciones push de Financia
    { "type": "member.left", "groupId": "g1" }
    { "type": "member.removed", "groupId": "g1", "memberUid": "u2" }
    { "type": "outing.created", "groupId": "g1", "outingId": "o1" }
+   { "type": "event.created", "groupId": "g1", "eventId": "e1" }
+   { "type": "event.section_added", "groupId": "g1", "eventId": "e1", "sectionId": "s1" }
+   { "type": "event.closed", "groupId": "g1", "eventId": "e1" }
    ```
 
 3. El Worker **no le cree al cliente**:
@@ -33,6 +36,9 @@ Cloudflare Worker (plan gratuito) que envía las notificaciones push de Financia
 | `member.approved` | el admin que aprobó | la persona aprobada y los demás miembros |
 | `member.removed` | el admin que eliminó | la persona eliminada y los demás miembros |
 | `outing.created` | el autor de la salida | cada pagador y participante que siga en el grupo, con su propia parte (un aviso por persona) |
+| `event.created` | el autor del evento, con el evento no eliminado | cada participante (`participantUids`) que siga en el grupo, menos el autor (un aviso por persona; las secciones escritas junto al evento no se avisan aparte) |
+| `event.section_added` | el autor de la sección, con el evento abierto y ni él ni la sección eliminados | las personas de esa sección (pagadores y participantes con cuenta, sin invitados externos) que sigan en el grupo, menos quien la agregó, con su parte y lo que pagó (un aviso por persona; editar, eliminar o reordenar secciones no se avisa) |
+| `event.closed` | el autor del evento (`createdBy == closedBy`), con el evento cerrado y no eliminado | cada participante que siga en el grupo, menos quien cerró, con lo que debe y lo que le deben según `settlement` (un aviso por persona; la clave incluye `settlementVersion`, así que cerrar otra vez tras reabrir se avisa de nuevo) |
 
 ## Links de invitación
 
@@ -82,6 +88,7 @@ node scripts/migrate-outings.ts --service-account ruta/a/la-clave.json --delete-
 - Sin `--apply` no escribe nada. Es idempotente: lo ya copiado o renombrado se salta.
 - Copia cada `groups/{gid}/events/{id}` a `outings/{id}` con los mismos campos, renombra los campos de `movements` y de `users/{uid}/contactMovements`, y deja una entrada `action: migrate` en el `auditLog` de cada grupo.
 - `--delete-legacy` es un paso aparte (después de verificar en la consola): borra solo los `events/*` que ya tienen copia, para dejar libre la colección para los nuevos eventos.
+- **No toca los eventos nuevos** (el módulo de eventos con secciones usa la misma colección `groups/{gid}/events`): una salida vieja es un documento de `events` **sin `dateFrom`**; el script solo copia y borra esos, y solo renombra los movimientos cuyo `eventId` es de una salida vieja (o ya copiada a `outings`). Las deudas `kind: 'event'` de la liquidación de un evento nuevo y sus secciones se quedan como están, así que volver a correrlo es seguro. (Un movimiento con un `eventId` que no es de ninguna salida ya no se renombra.)
 - Con `FIRESTORE_EMULATOR_HOST` definida (y `--project`) corre contra el emulador sin service account.
 - La clave de la service account se pasa por ruta y nunca va al repositorio.
 

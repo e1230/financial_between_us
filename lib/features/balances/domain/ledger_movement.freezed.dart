@@ -838,7 +838,8 @@ mixin _$LedgerMovement {
  String get creditorUid;/// Whole pesos (COP), always positive.
  int get amount;/// Only for debts.
  DebtKind get kind;/// Only for debts of an outing.
- String? get outingId; String? get outingName;/// Debt: what it was for ("Taxi"). Payment: empty.
+ String? get outingId; String? get outingName;/// Only for debts of the settlement of an event.
+ String? get eventId; String? get eventName;/// Debt: what it was for ("Taxi"). Payment: empty.
  String get concept;/// Only for payments: which pending items it settles.
  List<PaymentApplication> get appliedTo;/// Only for payments: where the money went.
  AccountSnapshot? get account; String? get note; MovementAttachment? get attachment;/// When it happened (chosen by the user).
@@ -856,20 +857,20 @@ $LedgerMovementCopyWith<LedgerMovement> get copyWith => _$LedgerMovementCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as LedgerMovement;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerMovement&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.debtorUid, _this.debtorUid) || other.debtorUid == _this.debtorUid)&&(identical(other.creditorUid, _this.creditorUid) || other.creditorUid == _this.creditorUid)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.outingId, _this.outingId) || other.outingId == _this.outingId)&&(identical(other.outingName, _this.outingName) || other.outingName == _this.outingName)&&(identical(other.concept, _this.concept) || other.concept == _this.concept)&&const DeepCollectionEquality().equals(other.appliedTo, _this.appliedTo)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.attachment, _this.attachment) || other.attachment == _this.attachment)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.createdBy, _this.createdBy) || other.createdBy == _this.createdBy)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.rejectedAt, _this.rejectedAt) || other.rejectedAt == _this.rejectedAt)&&(identical(other.rejectedBy, _this.rejectedBy) || other.rejectedBy == _this.rejectedBy)&&(identical(other.rejectReason, _this.rejectReason) || other.rejectReason == _this.rejectReason)&&(identical(other.rejectNote, _this.rejectNote) || other.rejectNote == _this.rejectNote)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&const DeepCollectionEquality().equals(other.seenBy, _this.seenBy));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerMovement&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.debtorUid, _this.debtorUid) || other.debtorUid == _this.debtorUid)&&(identical(other.creditorUid, _this.creditorUid) || other.creditorUid == _this.creditorUid)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.outingId, _this.outingId) || other.outingId == _this.outingId)&&(identical(other.outingName, _this.outingName) || other.outingName == _this.outingName)&&(identical(other.eventId, _this.eventId) || other.eventId == _this.eventId)&&(identical(other.eventName, _this.eventName) || other.eventName == _this.eventName)&&(identical(other.concept, _this.concept) || other.concept == _this.concept)&&const DeepCollectionEquality().equals(other.appliedTo, _this.appliedTo)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.attachment, _this.attachment) || other.attachment == _this.attachment)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.createdBy, _this.createdBy) || other.createdBy == _this.createdBy)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.rejectedAt, _this.rejectedAt) || other.rejectedAt == _this.rejectedAt)&&(identical(other.rejectedBy, _this.rejectedBy) || other.rejectedBy == _this.rejectedBy)&&(identical(other.rejectReason, _this.rejectReason) || other.rejectReason == _this.rejectReason)&&(identical(other.rejectNote, _this.rejectNote) || other.rejectNote == _this.rejectNote)&&(identical(other.deletedAt, _this.deletedAt) || other.deletedAt == _this.deletedAt)&&const DeepCollectionEquality().equals(other.seenBy, _this.seenBy));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LedgerMovement;
-  return Object.hashAll([runtimeType,_this.id,_this.groupId,_this.type,_this.debtorUid,_this.creditorUid,_this.amount,_this.kind,_this.outingId,_this.outingName,_this.concept,const DeepCollectionEquality().hash(_this.appliedTo),_this.account,_this.note,_this.attachment,_this.date,_this.createdBy,_this.createdAt,_this.status,_this.rejectedAt,_this.rejectedBy,_this.rejectReason,_this.rejectNote,_this.deletedAt,const DeepCollectionEquality().hash(_this.seenBy)]);
+  return Object.hashAll([runtimeType,_this.id,_this.groupId,_this.type,_this.debtorUid,_this.creditorUid,_this.amount,_this.kind,_this.outingId,_this.outingName,_this.eventId,_this.eventName,_this.concept,const DeepCollectionEquality().hash(_this.appliedTo),_this.account,_this.note,_this.attachment,_this.date,_this.createdBy,_this.createdAt,_this.status,_this.rejectedAt,_this.rejectedBy,_this.rejectReason,_this.rejectNote,_this.deletedAt,const DeepCollectionEquality().hash(_this.seenBy)]);
 }
 
 @override
 String toString() {
   final _this = this as LedgerMovement;
-  return 'LedgerMovement(id: ${_this.id}, groupId: ${_this.groupId}, type: ${_this.type}, debtorUid: ${_this.debtorUid}, creditorUid: ${_this.creditorUid}, amount: ${_this.amount}, kind: ${_this.kind}, outingId: ${_this.outingId}, outingName: ${_this.outingName}, concept: ${_this.concept}, appliedTo: ${_this.appliedTo}, account: ${_this.account}, note: ${_this.note}, attachment: ${_this.attachment}, date: ${_this.date}, createdBy: ${_this.createdBy}, createdAt: ${_this.createdAt}, status: ${_this.status}, rejectedAt: ${_this.rejectedAt}, rejectedBy: ${_this.rejectedBy}, rejectReason: ${_this.rejectReason}, rejectNote: ${_this.rejectNote}, deletedAt: ${_this.deletedAt}, seenBy: ${_this.seenBy})';
+  return 'LedgerMovement(id: ${_this.id}, groupId: ${_this.groupId}, type: ${_this.type}, debtorUid: ${_this.debtorUid}, creditorUid: ${_this.creditorUid}, amount: ${_this.amount}, kind: ${_this.kind}, outingId: ${_this.outingId}, outingName: ${_this.outingName}, eventId: ${_this.eventId}, eventName: ${_this.eventName}, concept: ${_this.concept}, appliedTo: ${_this.appliedTo}, account: ${_this.account}, note: ${_this.note}, attachment: ${_this.attachment}, date: ${_this.date}, createdBy: ${_this.createdBy}, createdAt: ${_this.createdAt}, status: ${_this.status}, rejectedAt: ${_this.rejectedAt}, rejectedBy: ${_this.rejectedBy}, rejectReason: ${_this.rejectReason}, rejectNote: ${_this.rejectNote}, deletedAt: ${_this.deletedAt}, seenBy: ${_this.seenBy})';
 }
 
 
@@ -880,7 +881,7 @@ abstract mixin class $LedgerMovementCopyWith<$Res>  {
   factory $LedgerMovementCopyWith(LedgerMovement value, $Res Function(LedgerMovement) _then) = _$LedgerMovementCopyWithImpl;
 @useResult
 $Res call({
- String id, String groupId, LedgerMovementType type, String debtorUid, String creditorUid, int amount, DebtKind kind, String? outingId, String? outingName, String concept, List<PaymentApplication> appliedTo, AccountSnapshot? account, String? note, MovementAttachment? attachment, DateTime date, String createdBy, DateTime? createdAt, MovementStatus status, DateTime? rejectedAt, String? rejectedBy, RejectReason? rejectReason, String? rejectNote, DateTime? deletedAt, List<String> seenBy
+ String id, String groupId, LedgerMovementType type, String debtorUid, String creditorUid, int amount, DebtKind kind, String? outingId, String? outingName, String? eventId, String? eventName, String concept, List<PaymentApplication> appliedTo, AccountSnapshot? account, String? note, MovementAttachment? attachment, DateTime date, String createdBy, DateTime? createdAt, MovementStatus status, DateTime? rejectedAt, String? rejectedBy, RejectReason? rejectReason, String? rejectNote, DateTime? deletedAt, List<String> seenBy
 });
 
 
@@ -897,7 +898,7 @@ class _$LedgerMovementCopyWithImpl<$Res>
 
 /// Create a copy of LedgerMovement
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? type = null,Object? debtorUid = null,Object? creditorUid = null,Object? amount = null,Object? kind = null,Object? outingId = freezed,Object? outingName = freezed,Object? concept = null,Object? appliedTo = null,Object? account = freezed,Object? note = freezed,Object? attachment = freezed,Object? date = null,Object? createdBy = null,Object? createdAt = freezed,Object? status = null,Object? rejectedAt = freezed,Object? rejectedBy = freezed,Object? rejectReason = freezed,Object? rejectNote = freezed,Object? deletedAt = freezed,Object? seenBy = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? groupId = null,Object? type = null,Object? debtorUid = null,Object? creditorUid = null,Object? amount = null,Object? kind = null,Object? outingId = freezed,Object? outingName = freezed,Object? eventId = freezed,Object? eventName = freezed,Object? concept = null,Object? appliedTo = null,Object? account = freezed,Object? note = freezed,Object? attachment = freezed,Object? date = null,Object? createdBy = null,Object? createdAt = freezed,Object? status = null,Object? rejectedAt = freezed,Object? rejectedBy = freezed,Object? rejectReason = freezed,Object? rejectNote = freezed,Object? deletedAt = freezed,Object? seenBy = null,}) {
   return _then(LedgerMovement(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
@@ -908,6 +909,8 @@ as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullabl
 as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as DebtKind,outingId: freezed == outingId ? _self.outingId : outingId // ignore: cast_nullable_to_non_nullable
 as String?,outingName: freezed == outingName ? _self.outingName : outingName // ignore: cast_nullable_to_non_nullable
+as String?,eventId: freezed == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
+as String?,eventName: freezed == eventName ? _self.eventName : eventName // ignore: cast_nullable_to_non_nullable
 as String?,concept: null == concept ? _self.concept : concept // ignore: cast_nullable_to_non_nullable
 as String,appliedTo: null == appliedTo ? _self.appliedTo : appliedTo // ignore: cast_nullable_to_non_nullable
 as List<PaymentApplication>,account: freezed == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
@@ -1032,10 +1035,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String groupId,  LedgerMovementType type,  String debtorUid,  String creditorUid,  int amount,  DebtKind kind,  String? outingId,  String? outingName,  String concept,  List<PaymentApplication> appliedTo,  AccountSnapshot? account,  String? note,  MovementAttachment? attachment,  DateTime date,  String createdBy,  DateTime? createdAt,  MovementStatus status,  DateTime? rejectedAt,  String? rejectedBy,  RejectReason? rejectReason,  String? rejectNote,  DateTime? deletedAt,  List<String> seenBy)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String groupId,  LedgerMovementType type,  String debtorUid,  String creditorUid,  int amount,  DebtKind kind,  String? outingId,  String? outingName,  String? eventId,  String? eventName,  String concept,  List<PaymentApplication> appliedTo,  AccountSnapshot? account,  String? note,  MovementAttachment? attachment,  DateTime date,  String createdBy,  DateTime? createdAt,  MovementStatus status,  DateTime? rejectedAt,  String? rejectedBy,  RejectReason? rejectReason,  String? rejectNote,  DateTime? deletedAt,  List<String> seenBy)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LedgerMovement() when $default != null:
-return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditorUid,_that.amount,_that.kind,_that.outingId,_that.outingName,_that.concept,_that.appliedTo,_that.account,_that.note,_that.attachment,_that.date,_that.createdBy,_that.createdAt,_that.status,_that.rejectedAt,_that.rejectedBy,_that.rejectReason,_that.rejectNote,_that.deletedAt,_that.seenBy);case _:
+return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditorUid,_that.amount,_that.kind,_that.outingId,_that.outingName,_that.eventId,_that.eventName,_that.concept,_that.appliedTo,_that.account,_that.note,_that.attachment,_that.date,_that.createdBy,_that.createdAt,_that.status,_that.rejectedAt,_that.rejectedBy,_that.rejectReason,_that.rejectNote,_that.deletedAt,_that.seenBy);case _:
   return orElse();
 
 }
@@ -1053,10 +1056,10 @@ return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditor
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String groupId,  LedgerMovementType type,  String debtorUid,  String creditorUid,  int amount,  DebtKind kind,  String? outingId,  String? outingName,  String concept,  List<PaymentApplication> appliedTo,  AccountSnapshot? account,  String? note,  MovementAttachment? attachment,  DateTime date,  String createdBy,  DateTime? createdAt,  MovementStatus status,  DateTime? rejectedAt,  String? rejectedBy,  RejectReason? rejectReason,  String? rejectNote,  DateTime? deletedAt,  List<String> seenBy)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String groupId,  LedgerMovementType type,  String debtorUid,  String creditorUid,  int amount,  DebtKind kind,  String? outingId,  String? outingName,  String? eventId,  String? eventName,  String concept,  List<PaymentApplication> appliedTo,  AccountSnapshot? account,  String? note,  MovementAttachment? attachment,  DateTime date,  String createdBy,  DateTime? createdAt,  MovementStatus status,  DateTime? rejectedAt,  String? rejectedBy,  RejectReason? rejectReason,  String? rejectNote,  DateTime? deletedAt,  List<String> seenBy)  $default,) {final _that = this;
 switch (_that) {
 case _LedgerMovement():
-return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditorUid,_that.amount,_that.kind,_that.outingId,_that.outingName,_that.concept,_that.appliedTo,_that.account,_that.note,_that.attachment,_that.date,_that.createdBy,_that.createdAt,_that.status,_that.rejectedAt,_that.rejectedBy,_that.rejectReason,_that.rejectNote,_that.deletedAt,_that.seenBy);case _:
+return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditorUid,_that.amount,_that.kind,_that.outingId,_that.outingName,_that.eventId,_that.eventName,_that.concept,_that.appliedTo,_that.account,_that.note,_that.attachment,_that.date,_that.createdBy,_that.createdAt,_that.status,_that.rejectedAt,_that.rejectedBy,_that.rejectReason,_that.rejectNote,_that.deletedAt,_that.seenBy);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1073,10 +1076,10 @@ return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditor
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String groupId,  LedgerMovementType type,  String debtorUid,  String creditorUid,  int amount,  DebtKind kind,  String? outingId,  String? outingName,  String concept,  List<PaymentApplication> appliedTo,  AccountSnapshot? account,  String? note,  MovementAttachment? attachment,  DateTime date,  String createdBy,  DateTime? createdAt,  MovementStatus status,  DateTime? rejectedAt,  String? rejectedBy,  RejectReason? rejectReason,  String? rejectNote,  DateTime? deletedAt,  List<String> seenBy)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String groupId,  LedgerMovementType type,  String debtorUid,  String creditorUid,  int amount,  DebtKind kind,  String? outingId,  String? outingName,  String? eventId,  String? eventName,  String concept,  List<PaymentApplication> appliedTo,  AccountSnapshot? account,  String? note,  MovementAttachment? attachment,  DateTime date,  String createdBy,  DateTime? createdAt,  MovementStatus status,  DateTime? rejectedAt,  String? rejectedBy,  RejectReason? rejectReason,  String? rejectNote,  DateTime? deletedAt,  List<String> seenBy)?  $default,) {final _that = this;
 switch (_that) {
 case _LedgerMovement() when $default != null:
-return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditorUid,_that.amount,_that.kind,_that.outingId,_that.outingName,_that.concept,_that.appliedTo,_that.account,_that.note,_that.attachment,_that.date,_that.createdBy,_that.createdAt,_that.status,_that.rejectedAt,_that.rejectedBy,_that.rejectReason,_that.rejectNote,_that.deletedAt,_that.seenBy);case _:
+return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditorUid,_that.amount,_that.kind,_that.outingId,_that.outingName,_that.eventId,_that.eventName,_that.concept,_that.appliedTo,_that.account,_that.note,_that.attachment,_that.date,_that.createdBy,_that.createdAt,_that.status,_that.rejectedAt,_that.rejectedBy,_that.rejectReason,_that.rejectNote,_that.deletedAt,_that.seenBy);case _:
   return null;
 
 }
@@ -1088,7 +1091,7 @@ return $default(_that.id,_that.groupId,_that.type,_that.debtorUid,_that.creditor
 
 
 class _LedgerMovement extends LedgerMovement {
-  const _LedgerMovement({required this.id, required this.groupId, required this.type, required this.debtorUid, required this.creditorUid, required this.amount, this.kind = DebtKind.direct, this.outingId, this.outingName, this.concept = '',  List<PaymentApplication> appliedTo = const <PaymentApplication>[], this.account, this.note, this.attachment, required this.date, required this.createdBy, this.createdAt, this.status = MovementStatus.active, this.rejectedAt, this.rejectedBy, this.rejectReason, this.rejectNote, this.deletedAt,  List<String> seenBy = const <String>[]}): _appliedTo = appliedTo,_seenBy = seenBy,super._();
+  const _LedgerMovement({required this.id, required this.groupId, required this.type, required this.debtorUid, required this.creditorUid, required this.amount, this.kind = DebtKind.direct, this.outingId, this.outingName, this.eventId, this.eventName, this.concept = '',  List<PaymentApplication> appliedTo = const <PaymentApplication>[], this.account, this.note, this.attachment, required this.date, required this.createdBy, this.createdAt, this.status = MovementStatus.active, this.rejectedAt, this.rejectedBy, this.rejectReason, this.rejectNote, this.deletedAt,  List<String> seenBy = const <String>[]}): _appliedTo = appliedTo,_seenBy = seenBy,super._();
   
 
 @override final  String id;
@@ -1105,6 +1108,9 @@ class _LedgerMovement extends LedgerMovement {
 /// Only for debts of an outing.
 @override final  String? outingId;
 @override final  String? outingName;
+/// Only for debts of the settlement of an event.
+@override final  String? eventId;
+@override final  String? eventName;
 /// Debt: what it was for ("Taxi"). Payment: empty.
 @override@JsonKey() final  String concept;
 /// Only for payments: which pending items it settles.
@@ -1151,18 +1157,18 @@ _$LedgerMovementCopyWith<_LedgerMovement> get copyWith => __$LedgerMovementCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerMovement&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.type, type) || other.type == type)&&(identical(other.debtorUid, debtorUid) || other.debtorUid == debtorUid)&&(identical(other.creditorUid, creditorUid) || other.creditorUid == creditorUid)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.outingId, outingId) || other.outingId == outingId)&&(identical(other.outingName, outingName) || other.outingName == outingName)&&(identical(other.concept, concept) || other.concept == concept)&&const DeepCollectionEquality().equals(other.appliedTo, _appliedTo)&&(identical(other.account, account) || other.account == account)&&(identical(other.note, note) || other.note == note)&&(identical(other.attachment, attachment) || other.attachment == attachment)&&(identical(other.date, date) || other.date == date)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.status, status) || other.status == status)&&(identical(other.rejectedAt, rejectedAt) || other.rejectedAt == rejectedAt)&&(identical(other.rejectedBy, rejectedBy) || other.rejectedBy == rejectedBy)&&(identical(other.rejectReason, rejectReason) || other.rejectReason == rejectReason)&&(identical(other.rejectNote, rejectNote) || other.rejectNote == rejectNote)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&const DeepCollectionEquality().equals(other.seenBy, _seenBy));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerMovement&&(identical(other.id, id) || other.id == id)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.type, type) || other.type == type)&&(identical(other.debtorUid, debtorUid) || other.debtorUid == debtorUid)&&(identical(other.creditorUid, creditorUid) || other.creditorUid == creditorUid)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.outingId, outingId) || other.outingId == outingId)&&(identical(other.outingName, outingName) || other.outingName == outingName)&&(identical(other.eventId, eventId) || other.eventId == eventId)&&(identical(other.eventName, eventName) || other.eventName == eventName)&&(identical(other.concept, concept) || other.concept == concept)&&const DeepCollectionEquality().equals(other.appliedTo, _appliedTo)&&(identical(other.account, account) || other.account == account)&&(identical(other.note, note) || other.note == note)&&(identical(other.attachment, attachment) || other.attachment == attachment)&&(identical(other.date, date) || other.date == date)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.status, status) || other.status == status)&&(identical(other.rejectedAt, rejectedAt) || other.rejectedAt == rejectedAt)&&(identical(other.rejectedBy, rejectedBy) || other.rejectedBy == rejectedBy)&&(identical(other.rejectReason, rejectReason) || other.rejectReason == rejectReason)&&(identical(other.rejectNote, rejectNote) || other.rejectNote == rejectNote)&&(identical(other.deletedAt, deletedAt) || other.deletedAt == deletedAt)&&const DeepCollectionEquality().equals(other.seenBy, _seenBy));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,groupId,type,debtorUid,creditorUid,amount,kind,outingId,outingName,concept,const DeepCollectionEquality().hash(_appliedTo),account,note,attachment,date,createdBy,createdAt,status,rejectedAt,rejectedBy,rejectReason,rejectNote,deletedAt,const DeepCollectionEquality().hash(_seenBy)]);
+    return Object.hashAll([runtimeType,id,groupId,type,debtorUid,creditorUid,amount,kind,outingId,outingName,eventId,eventName,concept,const DeepCollectionEquality().hash(_appliedTo),account,note,attachment,date,createdBy,createdAt,status,rejectedAt,rejectedBy,rejectReason,rejectNote,deletedAt,const DeepCollectionEquality().hash(_seenBy)]);
 }
 
 @override
 String toString() {
-    return 'LedgerMovement(id: $id, groupId: $groupId, type: $type, debtorUid: $debtorUid, creditorUid: $creditorUid, amount: $amount, kind: $kind, outingId: $outingId, outingName: $outingName, concept: $concept, appliedTo: $appliedTo, account: $account, note: $note, attachment: $attachment, date: $date, createdBy: $createdBy, createdAt: $createdAt, status: $status, rejectedAt: $rejectedAt, rejectedBy: $rejectedBy, rejectReason: $rejectReason, rejectNote: $rejectNote, deletedAt: $deletedAt, seenBy: $seenBy)';
+    return 'LedgerMovement(id: $id, groupId: $groupId, type: $type, debtorUid: $debtorUid, creditorUid: $creditorUid, amount: $amount, kind: $kind, outingId: $outingId, outingName: $outingName, eventId: $eventId, eventName: $eventName, concept: $concept, appliedTo: $appliedTo, account: $account, note: $note, attachment: $attachment, date: $date, createdBy: $createdBy, createdAt: $createdAt, status: $status, rejectedAt: $rejectedAt, rejectedBy: $rejectedBy, rejectReason: $rejectReason, rejectNote: $rejectNote, deletedAt: $deletedAt, seenBy: $seenBy)';
 }
 
 
@@ -1173,7 +1179,7 @@ abstract mixin class _$LedgerMovementCopyWith<$Res> implements $LedgerMovementCo
   factory _$LedgerMovementCopyWith(_LedgerMovement value, $Res Function(_LedgerMovement) _then) = __$LedgerMovementCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String groupId, LedgerMovementType type, String debtorUid, String creditorUid, int amount, DebtKind kind, String? outingId, String? outingName, String concept, List<PaymentApplication> appliedTo, AccountSnapshot? account, String? note, MovementAttachment? attachment, DateTime date, String createdBy, DateTime? createdAt, MovementStatus status, DateTime? rejectedAt, String? rejectedBy, RejectReason? rejectReason, String? rejectNote, DateTime? deletedAt, List<String> seenBy
+ String id, String groupId, LedgerMovementType type, String debtorUid, String creditorUid, int amount, DebtKind kind, String? outingId, String? outingName, String? eventId, String? eventName, String concept, List<PaymentApplication> appliedTo, AccountSnapshot? account, String? note, MovementAttachment? attachment, DateTime date, String createdBy, DateTime? createdAt, MovementStatus status, DateTime? rejectedAt, String? rejectedBy, RejectReason? rejectReason, String? rejectNote, DateTime? deletedAt, List<String> seenBy
 });
 
 
@@ -1190,7 +1196,7 @@ class __$LedgerMovementCopyWithImpl<$Res>
 
 /// Create a copy of LedgerMovement
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? type = null,Object? debtorUid = null,Object? creditorUid = null,Object? amount = null,Object? kind = null,Object? outingId = freezed,Object? outingName = freezed,Object? concept = null,Object? appliedTo = null,Object? account = freezed,Object? note = freezed,Object? attachment = freezed,Object? date = null,Object? createdBy = null,Object? createdAt = freezed,Object? status = null,Object? rejectedAt = freezed,Object? rejectedBy = freezed,Object? rejectReason = freezed,Object? rejectNote = freezed,Object? deletedAt = freezed,Object? seenBy = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? groupId = null,Object? type = null,Object? debtorUid = null,Object? creditorUid = null,Object? amount = null,Object? kind = null,Object? outingId = freezed,Object? outingName = freezed,Object? eventId = freezed,Object? eventName = freezed,Object? concept = null,Object? appliedTo = null,Object? account = freezed,Object? note = freezed,Object? attachment = freezed,Object? date = null,Object? createdBy = null,Object? createdAt = freezed,Object? status = null,Object? rejectedAt = freezed,Object? rejectedBy = freezed,Object? rejectReason = freezed,Object? rejectNote = freezed,Object? deletedAt = freezed,Object? seenBy = null,}) {
   return _then(_LedgerMovement(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
@@ -1201,6 +1207,8 @@ as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullabl
 as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as DebtKind,outingId: freezed == outingId ? _self.outingId : outingId // ignore: cast_nullable_to_non_nullable
 as String?,outingName: freezed == outingName ? _self.outingName : outingName // ignore: cast_nullable_to_non_nullable
+as String?,eventId: freezed == eventId ? _self.eventId : eventId // ignore: cast_nullable_to_non_nullable
+as String?,eventName: freezed == eventName ? _self.eventName : eventName // ignore: cast_nullable_to_non_nullable
 as String?,concept: null == concept ? _self.concept : concept // ignore: cast_nullable_to_non_nullable
 as String,appliedTo: null == appliedTo ? _self._appliedTo : appliedTo // ignore: cast_nullable_to_non_nullable
 as List<PaymentApplication>,account: freezed == account ? _self.account : account // ignore: cast_nullable_to_non_nullable

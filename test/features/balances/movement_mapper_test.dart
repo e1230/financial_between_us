@@ -138,4 +138,38 @@ void main() {
       expect(rejected.canDelete('santi'), isFalse);
     });
   });
+
+  test('a debt of the settlement of an event stores and reads its event', () {
+    final debt = LedgerMovement(
+      id: 'd2',
+      groupId: 'g1',
+      type: LedgerMovementType.debt,
+      debtorUid: 'santi',
+      creditorUid: 'me',
+      amount: 220000,
+      kind: DebtKind.event,
+      eventId: 'ev1',
+      eventName: 'Viaje a Villa de Leyva',
+      concept: 'Evento · Viaje a Villa de Leyva',
+      date: date,
+      createdBy: 'me',
+    );
+    final data = MovementMapper.create(debt)
+      ..[MovementFields.createdAt] = Timestamp.fromDate(date);
+    expect(data[MovementFields.kind], 'event');
+    expect(data[MovementFields.eventId], 'ev1');
+    expect(data[MovementFields.eventName], 'Viaje a Villa de Leyva');
+    final read = MovementMapper.fromFirestore('g1', 'd2', data)!;
+    expect(read.kind, DebtKind.event);
+    expect(read.eventId, 'ev1');
+    expect(read.eventName, 'Viaje a Villa de Leyva');
+  });
+
+  test('without an event the fields are not written at all', () {
+    // The ledger of external people reuses this mapper and its rules do not
+    // accept event fields.
+    final data = MovementMapper.content(payment);
+    expect(data.containsKey(MovementFields.eventId), isFalse);
+    expect(data.containsKey(MovementFields.eventName), isFalse);
+  });
 }

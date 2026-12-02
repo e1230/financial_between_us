@@ -90,6 +90,11 @@ class _PendingRow extends StatelessWidget {
         TypeChipKind.outing,
         BalancesStrings.outing,
       ),
+      PendingKind.event => (
+        MovementIconKind.event,
+        TypeChipKind.event,
+        BalancesStrings.event,
+      ),
       PendingKind.direct => (
         MovementIconKind.direct,
         TypeChipKind.direct,

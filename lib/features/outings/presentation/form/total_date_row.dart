@@ -19,7 +19,11 @@ class TotalDateRow extends StatelessWidget {
     required this.enabled,
     required this.onTotal,
     required this.onPickDate,
+    this.totalLabel = OutingsStrings.total,
   });
+
+  /// "Total de la cuenta" (or "Total de la sección").
+  final String totalLabel;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -76,7 +80,7 @@ class TotalDateRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  OutingsStrings.total,
+                  totalLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: styles.caption.copyWith(

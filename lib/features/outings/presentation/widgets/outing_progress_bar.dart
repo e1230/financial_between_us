@@ -27,10 +27,18 @@ class OutingProgressBar extends StatefulWidget {
 
 class _OutingProgressBarState extends State<OutingProgressBar> {
   bool _started = false;
+  bool _scheduled = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scheduled) return;
+    _scheduled = true;
+    // Without animations there is nothing to wait for.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _started = true;
+      return;
+    }
     Future<void>.delayed(widget.delay, () {
       if (mounted) setState(() => _started = true);
     });

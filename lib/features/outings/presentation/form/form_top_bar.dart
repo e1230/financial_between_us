@@ -5,7 +5,7 @@ import '../outings_metrics.dart';
 import '../outings_strings.dart';
 import '../outings_text_styles.dart';
 
-/// Top of the outing form: the camera on the left ([leading]), the name of
+/// Top of the bill form: the camera on the left ([leading]), the name of
 /// the outing once the form scrolls ([showTitle], over the background with a
 /// bottom border) and × on the right.
 class FormTopBar extends StatelessWidget {
@@ -15,11 +15,15 @@ class FormTopBar extends StatelessWidget {
     required this.showTitle,
     required this.onClose,
     this.leading,
+    this.subtitle,
   });
 
   /// The camera button (or the thumbnail of the photos).
   final Widget? leading;
   final String title;
+
+  /// A small line above the [title] (the event of a section).
+  final String? subtitle;
   final bool showTitle;
   final VoidCallback onClose;
 
@@ -62,11 +66,24 @@ class FormTopBar extends StatelessWidget {
             child: AnimatedOpacity(
               duration: duration,
               opacity: showTitle ? 1 : 0,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: styles.barTitle,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (subtitle case final line?)
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: styles.caption,
+                    ),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: styles.barTitle,
+                  ),
+                ],
               ),
             ),
           ),

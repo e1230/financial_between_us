@@ -238,18 +238,24 @@ class FirestoreOutingsRepository implements OutingsRepository {
     try {
       return await action();
     } catch (error, stackTrace) {
-      throw _map(error, stackTrace);
+      throw mapError(error, stackTrace);
     }
   }
 
   static Never _rethrow(Object error, StackTrace stackTrace) =>
-      throw _map(error, stackTrace);
+      throw mapError(error, stackTrace);
 
-  static MovementFailure _map(Object error, StackTrace stackTrace) {
+  /// The [MovementFailure] of [error], logged under [name] (also used by
+  /// the events repository).
+  static MovementFailure mapError(
+    Object error,
+    StackTrace stackTrace, {
+    String name = 'fbu.outings',
+  }) {
     if (error is MovementFailure) return error;
     developer.log(
       'Outing request failed',
-      name: 'fbu.outings',
+      name: name,
       error: error,
       stackTrace: stackTrace,
     );
